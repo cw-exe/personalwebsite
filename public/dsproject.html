@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotel cancellation study guide</title>
+<meta name="claude:search" content="An interactive study guide that walks through a two-part data science project on hotel booking cancellations, from choosing the dataset and checking its quality to cleaning, modelling and the final result. Readers click any underlined term for a plain-language explanation, click through the cleaning steps, sort a leaderboard of fifteen classifiers, inspect confusion matrices and quiz themselves on likely presentation questions. Stone and brick colours, ruled tables and simple bar charts, like a briefing pack.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#221f1c);--ink:light-dark(#111,#f1eee9);--mute:light-dark(#55504a,#b3aca3);
+--rule:light-dark(#cfcac2,#3a3531);--brick:light-dark(#c8371e,#ff7559);--brick2:light-dark(#f6dcd5,#4a2219);--dim:light-dark(#9c958c,#6d665e);--black:light-dark(#111,#f1eee9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.58 "Schibsted Grotesk",system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.08;margin:0 0 10px;font-weight:800}
+h3{font-size:20px;line-height:1.25;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:18px;color:var(--mute);max-width:66ch}
+.kicker{color:var(--brick);font-weight:700;margin:0 0 6px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+b,strong{font-weight:700}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:var(--brick2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--brick)}
+nav.top{position:sticky;top:0;z-index:5;background:var(--black);color:var(--bg)}
+nav.top .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px);white-space:nowrap}
+nav.top a{color:inherit;text-decoration:none;padding:8px 10px;border-radius:6px;font-size:14px;font-weight:500;flex:none}
+nav.top a:hover,nav.top a:focus-visible{background:var(--brick);color:#fff;outline:none}
+.scroll{overflow-x:auto}
+.alt{background:var(--panel)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px}
+.alt .card{background:var(--bg)}
+.big{font-size:clamp(30px,4vw,44px);font-weight:800;line-height:1;margin:0 0 6px}
+.big.r{color:var(--brick)}
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:26px;border-top:3px solid var(--black)}
+@media(min-width:620px){.flow{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(min-width:1180px){.flow{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.flow button{all:unset;cursor:pointer;padding:14px 12px 16px;border-bottom:1px solid var(--rule);border-right:1px solid var(--rule);min-height:120px;display:flex;flex-direction:column;gap:4px}
+.flow button:focus-visible{outline:3px solid var(--brick);outline-offset:-3px}
+.flow button:hover{background:var(--panel)}
+.flow .n{font-size:28px;font-weight:800;line-height:1}
+.flow .t{font-weight:700;font-size:15px}
+.flow .d{font-size:14px;color:var(--mute)}
+.flow button.on{background:var(--black);color:var(--bg)}
+.flow button.on .d{color:var(--bg);opacity:.8}
+.flowdetail{margin-top:14px;padding:16px 18px;background:var(--panel);border-left:4px solid var(--brick);border-radius:0 8px 8px 0;min-height:84px}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--black);font-size:14px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.win td{color:var(--brick);font-weight:700}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+/* bars */
+.bars{display:grid;gap:7px;margin:10px 0}
+.bar{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.bar .lab{text-align:right;color:var(--mute);line-height:1.2}
+.bar .trk{position:relative;height:24px}
+.bar .fill{min-width:46px;height:100%;background:var(--dim);border-radius:3px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;color:#fff;font-weight:700;font-size:13px;transition:width .4s}
+.bar .fill.r{background:var(--brick)}
+.bar .fill.k{background:var(--black);color:var(--bg)}
+.bar .fill.out{justify-content:flex-start}
+.bar .fill span{white-space:nowrap}
+.pair .trk{height:auto;display:grid;gap:3px}
+.pair .fill{height:20px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+/* controls */
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.seg button,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+.alt .seg button{background:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--black);color:var(--bg);border-color:var(--black)}
+.seg button:focus-visible,.btn:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);color:var(--ink)}
+input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);width:min(100%,380px)}
+/* steps */
+.steps{display:grid;gap:0;border-top:2px solid var(--black)}
+.step{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 90px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;font:inherit;color:inherit;text-align:left}
+.step:focus-visible{outline:3px solid var(--brick)}
+.step .trk{height:22px;background:var(--rule);border-radius:3px;overflow:hidden}
+.step .fill{height:100%;background:var(--black);transition:width .4s}
+.step.cur .fill{background:var(--brick)}
+.step .cnt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.step.off{opacity:.38}
+@media(max-width:600px){.step{grid-template-columns:minmax(0,1fr) 80px}.step .trk{grid-column:1/-1;grid-row:2}}
+/* confusion */
+.cm{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:4px;max-width:440px;font-size:14px}
+.cm div{padding:10px;border-radius:6px;text-align:center}
+.cm .h{color:var(--mute);font-weight:500;padding:4px}
+.cm .c{font-size:22px;font-weight:800;line-height:1.1}
+.cm .c small{display:block;font-size:12.5px;font-weight:500;margin-top:3px}
+.cm .good{background:var(--rule)}
+.cm .bad{background:var(--brick2);color:var(--ink)}
+.cm .bad.fn{outline:2px solid var(--brick)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;margin-top:6px}
+.metrics .m{border-top:2px solid var(--black);padding-top:6px}
+.metrics .m b{display:block;font-size:24px}
+.metrics .m span{font-size:13.5px;color:var(--mute)}
+/* qa */
+details{border-bottom:1px solid var(--rule);padding:4px 0}
+summary{cursor:pointer;padding:12px 4px;font-weight:700;list-style:none;display:flex;gap:10px;min-height:44px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";color:var(--brick);font-weight:800;width:14px;flex:none}
+details[open] summary::before{content:"−"}
+details .a{padding:0 4px 14px 28px}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--brick2);color:var(--brick);margin-left:auto;flex:none}
+.note{border-left:4px solid var(--brick);padding:10px 14px;background:var(--panel);border-radius:0 8px 8px 0;margin:14px 0}
+.alt .note{background:var(--bg)}
+.tree{display:grid;gap:10px;justify-items:center;text-align:center;font-size:14.5px}
+.tree .node{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:10px 14px;max-width:260px}
+.alt .tree .node{background:var(--bg)}
+.tree .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.tree .node.r{border:2px solid var(--brick)}
+.net{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.net div{flex:1 1 90px;background:var(--black);color:var(--bg);border-radius:8px;padding:12px 8px;text-align:center}
+.net div b{display:block;font-size:26px}
+.net div.o{background:var(--brick);color:#fff}
+footer{font-size:14px;color:var(--mute)}
+ul{padding-left:20px;margin:0 0 12px;max-width:72ch}
+li{margin-bottom:5px}
+.slide{display:grid;grid-template-columns:70px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.slide .pg{font-size:26px;font-weight:800;color:var(--brick);line-height:1}
+.slide .fix{color:var(--brick);font-weight:700}
+.term{all:unset;cursor:pointer;border-bottom:2px dotted var(--brick);font:inherit;color:inherit;line-height:inherit}
+.term:hover{background:var(--brick2)}
+.term:focus-visible{outline:2px solid var(--brick);outline-offset:1px}
+#tip{position:fixed;z-index:20;right:16px;bottom:16px;width:min(440px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-top:4px solid var(--brick);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:16px 18px 18px}
+#tip[hidden]{display:none}
+#tip h4{margin:0 40px 6px 0;font-size:21px;line-height:1.2}
+#tip .src{font-size:13.5px;color:var(--mute);margin:0 0 10px}
+#tip .lbl{font-weight:700;font-size:14px;margin:10px 0 2px;color:var(--brick)}
+#tip p{margin:0 0 6px;font-size:15.5px}
+#tip .rel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#tip .rel button,#tlist .rel button{font:inherit;font-size:14px;min-height:36px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+#tipx{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:26px;cursor:pointer;border-radius:8px}
+#tipx:focus-visible{outline:3px solid var(--brick)}
+.hint{display:inline-block;margin-top:10px;font-size:14px;color:var(--mute)}
+.hint .term{pointer-events:none}
+#tlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:14px}
+#tlist .card h4{margin:0 0 4px;font-size:18px}
+#tlist .card p{font-size:15px;margin:0 0 6px}
+#tlist .card .src{font-size:13px;color:var(--mute)}
+#tlist .card .lbl{font-weight:700;color:var(--brick);font-size:13.5px;margin:8px 0 0}
+#tlist .card.flash{outline:3px solid var(--brick)}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="top" aria-label="Sections"><div class="scroll">
+<a href="#start">Overview</a><a href="#data">Dataset</a><a href="#eda">Project 1 findings</a><a href="#quality">Quality issues</a><a href="#choice">H1 or H2</a><a href="#problem">Project 2 task</a><a href="#cleaning">Cleaning</a><a href="#features">Features</a><a href="#setup">Fair test</a><a href="#models">Models</a><a href="#board">Leaderboard</a><a href="#final">Final result</a><a href="#slides">Slide by slide</a><a href="#qa">Q&amp;A</a><a href="#terms">Terms</a>
+</div></nav>
+
+<header class="band" id="start"><div class="wrap">
+<p class="kicker">Group 11 · TTTC3313 · Project 1 and Project 2</p>
+<h1>A tuned Random Forest catches 71% of hotel cancellations before they happen</h1>
+<p class="lede">The group compared two Portuguese hotel booking datasets, picked the city hotel (H2) as the better one, cleaned it, removed columns that leak the answer, and tested 15 classifiers. The winner scored F1 0.6578 on 43,269 bookings it had never seen. Click each stage below to see what happened there.</p>
+
+<div class="flow" id="flow" role="tablist" aria-label="Project stages"></div>
+<div class="flowdetail" id="flowdetail" aria-live="polite"></div>
+<p class="hint">New to data science? Words with a <span class="term">dotted underline</span> are clickable and explain themselves, with where they come from in the course. All terms are also listed in <a href="#terms">Terms</a>.</p>
+<p class="small mute" style="margin-top:12px">Every number in this guide comes from the deck, the two audited notebooks or the two reports. Where two sources differ, the guide says so.</p>
+</div></header>
+
+<section class="band alt" id="data"><div class="wrap">
+<h2>The dataset: one row is one hotel booking</h2>
+<p>Source: <b>Hotel booking demand datasets</b>, Antonio, de Almeida and Nunes (2019), <i>Data in Brief</i> 22: 41–49 (<a href="https://doi.org/10.1016/j.dib.2018.11.126">doi.org/10.1016/j.dib.2018.11.126</a>). Two files with the same 31 columns and the same coding, so any quality difference comes from the data, not the format. Arrivals run from 1 July 2015 to 31 August 2017.</p>
+<div class="grid2" style="margin-top:18px">
+<div class="card"><p class="kicker">H1 · Resort hotel, Algarve</p><p class="big">40,060</p><p class="mute">bookings · 27.76% cancelled (11,122)</p><p class="small">Longer, seasonal holiday stays (median 3 week nights, second peak at 5 nights), prices spread widely. Cancellation swings with the season: 14.8% for January arrivals up to 33.4% for August.</p></div>
+<div class="card"><p class="kicker">H2 · City hotel, Lisbon</p><p class="big r">79,330</p><p class="mute">bookings · 41.73% cancelled (33,102)</p><p class="small">Short city stays (median 2 week nights), prices concentrated around EUR 75 to 130, bookings made earlier (median lead time 74 days vs 57). Cancellation stays high all year: 36.9% to 46.3% by month.</p></div>
+</div>
+<h3>The target: <code>IsCanceled</code></h3>
+<p><b>1</b> = the booking was cancelled (no-shows count as cancelled), <b>0</b> = the guest checked out. The notebook confirms <code>IsCanceled = 1</code> exactly when <code>ReservationStatus</code> is Canceled or No-Show.</p>
+<h3>Project 1 used 15 features (the analytics base table, ABT)</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Feature</th><th>Type</th><th>Meaning</th></tr></thead><tbody id="abt"></tbody></table></div>
+<p class="small mute" style="margin-top:10px">Not counted as features in Project 1: Agent and Company (they identify who booked, and <code>NULL</code> means "no agent", not missing), and ReservationStatus and its date (they reveal the answer).</p>
+</div></section>
+
+<section class="band" id="eda"><div class="wrap">
+<h2>Project 1: lead time is the strongest signal, and the city hotel cancels more in every group</h2>
+<p>Project 1 was exploratory: describe both hotels, find patterns linked to cancellation, then judge data quality. All of these are associations, not causes.</p>
+<div class="grid2" style="margin-top:12px">
+<div>
+<h3>Cancellation rate by lead-time band</h3>
+<p class="small mute">Lead time = days between making the booking and arriving.</p>
+<div class="legend"><span><i class="sw" style="background:var(--dim)"></i>H1 resort</span><span><i class="sw" style="background:var(--brick)"></i>H2 city</span></div>
+<div class="bars" id="leadbars"></div>
+<p class="small">H2 is higher in all four bands, so the gap is not just because H2 has more long-lead bookings. Cancelled bookings were made about twice as far ahead (median 109 days at H1, 115 at H2, against 38 and 50 for stays).</p>
+</div>
+<div>
+<h3>Which categories are most linked to cancellation?</h3>
+<p class="small mute">Cramér's V from a chi-squared test: 0 = no link, 1 = the category decides the outcome.</p>
+<div class="legend"><span><i class="sw" style="background:var(--dim)"></i>H1 resort</span><span><i class="sw" style="background:var(--brick)"></i>H2 city</span></div>
+<div class="bars" id="vbars"></div>
+<p class="small">All six are statistically significant (largest p-value 1.53e-36), but with tens of thousands of rows almost anything is significant, so the strength (V) is what matters.</p>
+</div>
+</div>
+<div class="grid3" style="margin-top:18px">
+<div class="card"><p class="big">0.229 · 0.309</p><p class="small"><b>Lead time</b> correlation with cancelling (H1 · H2). The strongest numeric feature, but still modest.</p></div>
+<div class="card"><p class="big">−0.101 · −0.294</p><p class="small"><b>Special requests</b> correlation (H1 · H2). Guests who ask for something cancel less. At H2, stays average 0.74 requests and cancellations 0.28.</p></div>
+<div class="card"><p class="big r">95.99% · 99.81%</p><p class="small"><b>Non Refund</b> bookings that were cancelled (H1 · H2), against 24.74% and 30.47% for No Deposit. The opposite of what the label suggests, so it was flagged as a <b>validity warning</b>.</p></div>
+<div class="card"><p class="big">42.39% · 68.86%</p><p class="small"><b>Groups</b> segment cancellation rate (H1 · H2), the highest segment in both hotels.</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="quality"><div class="wrap">
+<h2>Four data quality problems, each with a plan</h2>
+<p>The data quality report follows the textbook layout (continuous table and categorical table), then each issue type from the assignment was checked. In Project 1 nothing was deleted: the plan was to flag, combine or test with and without.</p>
+<div class="grid2" style="margin-top:16px">
+<div class="card"><p class="kicker">Missing values</p><p class="big">1.158% <span class="mute" style="font-size:.5em">H1</span> · 0.035% <span class="mute" style="font-size:.5em">H2</span></p><p class="small">Bookings with an unresolved field. H1: 464 unknown countries. H2: 24 unknown countries, 4 unknown child counts, 2 Undefined market segments, touching 28 unique bookings. <code>NULL</code> in Agent/Company means "none", so it was not treated as missing.</p><p class="small"><b>Plan:</b> report unknowns, keep the bookings.</p></div>
+<div class="card"><p class="kicker">Irregular cardinality</p><p class="big">CN = CHN</p><p class="small">Two codes for China in both hotels. 72 of 125 H1 countries and 77 of 166 H2 countries have under 10 bookings. H1 uses two labels for "no meal package" (Undefined 1,169 and SC 86); H2 uses only SC.</p><p class="small"><b>Plan:</b> combine labels, group rare countries.</p></div>
+<div class="card"><p class="kicker">Outliers</p><p class="big">EUR 5,400</p><p class="small">One H2 daily rate, over ten times the next highest (EUR 510). H1 has a negative rate (EUR −6.38) and a 55-adult booking. Bookings with no guests: 13 at H1, 167 at H2. The IQR rule flags valid values (it flags 21.6% of H1 adults because Q1 = Q3) and misses the negative rate, so plausibility checks were added.</p><p class="small"><b>Plan:</b> flag for review, do not delete.</p></div>
+<div class="card"><p class="kicker">Repeated records</p><p class="big r">15.24% · 32.67%</p><p class="small">Rows identical to an earlier row (H1 · H2). There is no booking ID, so they cannot be proved to be duplicates; groups can book identical rooms. Removing them drops the H2 cancellation rate from 41.73% to 30.04%.</p><p class="small"><b>Plan:</b> keep for now, test with and without.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="choice"><div class="wrap">
+<h2>H2 is the better dataset, by a small margin</h2>
+<div class="grid2">
+<div>
+<h3>Quality scorecard (from slide 6)</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Dimension</th><th>Measure</th><th class="num">H1</th><th class="num">H2</th><th>Better</th></tr></thead><tbody id="score"></tbody></table></div>
+<div class="note small"><b>Be ready for this.</b> The notebook's own scorecard uses only the four issue rows and calls it a 2–2 tie ("the choice depends on how the issues are weighted"). The deck adds the two usefulness rows (size and Cramér's V), which tip it to H2. The notebook also says: if repeated records are weighted above completeness, H1 becomes the defensible choice.</div>
+</div>
+<div>
+<h3>Does any issue change the story? Cancellation rate under each cleaning choice</h3>
+<div class="seg" id="scen" role="group" aria-label="Cleaning scenario"></div>
+<div class="legend"><span><i class="sw" style="background:var(--dim)"></i>H1 resort</span><span><i class="sw" style="background:var(--brick)"></i>H2 city</span></div>
+<div class="bars" id="scenbars"></div>
+<p class="small" id="scentext"></p>
+<p class="small"><b>Conclusion:</b> only repeated records really move the result (−4.28 points at H1, −11.69 at H2), and H2 cancels more than H1 in all four scenarios (smallest gap 6.56 points). So H2 goes into Project 2, with its repeated records removed before modelling.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="problem"><div class="wrap">
+<h2>Project 2: predict a cancellation using only what is known when the booking is made</h2>
+<p>A binary classification problem on H2. If the hotel knows which bookings are likely to cancel, the revenue manager can decide how many extra rooms to sell (overbooking), which guests to remind and when to ask for a deposit.</p>
+<div class="grid2" style="margin-top:14px">
+<div class="card"><p class="kicker">Missed cancellation · false negative (FN)</p><p>The model says "will stay" but the guest cancels. The room stays empty and revenue is lost.</p></div>
+<div class="card"><p class="kicker">False alarm · false positive (FP)</p><p>The model says "will cancel" but the guest arrives. The hotel may overbook and turn a guest away.</p></div>
+</div>
+<p style="margin-top:16px">Both mistakes cost money, so models are judged on <b>precision, recall and F1 for the cancelled class</b>, not on accuracy alone. F1 was the score used to choose and tune models.</p>
+
+<h3>Leakage check: columns the model must never see</h3>
+<p>A column filled in after the booking lets the model "see the answer". These were the evidence:</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Column</th><th>Why it leaks</th><th>Evidence in H2</th></tr></thead><tbody>
+<tr><td><b>ReservationStatus</b> (+ its date)</td><td>It is the outcome itself</td><td>Canceled 32,186 and No-Show 916 are all cancellations; Check-Out 46,228 are all stays</td></tr>
+<tr><td><b>AssignedRoomType</b></td><td>Set at check-in, and a cancelled booking never reaches check-in</td><td>When it differs from the reserved room, only 5.81% of 7,192 cancelled (45.31% otherwise)</td></tr>
+<tr><td><b>RequiredCarParkingSpaces</b></td><td>Recorded on arrival</td><td>0.00% of 1,926 bookings with parking cancelled</td></tr>
+<tr><td><b>BookingChanges</b></td><td>Keeps counting until the stay</td><td>16.35% cancelled with changes against 45.50% without</td></tr>
+</tbody></table></div>
+<p class="small mute" style="margin-top:8px">The notebook calls this "the most important decision of the project": with these columns any model would look excellent and still fail on a new booking.</p>
+</div></section>
+
+<section class="band" id="cleaning"><div class="wrap">
+<h2>Cleaning: 79,330 bookings became 53,269</h2>
+<p>Each step fixes one issue from the Project 1 plan. Click a step to see the count at that point.</p>
+<div class="steps" id="steps"></div>
+<div class="note" id="stepnote" aria-live="polite"></div>
+<div class="grid3">
+<div class="card"><p class="big r">30.09%</p><p class="small">of the 53,269 cleaned bookings were cancelled. Lower than 41.73% because the repeated rows were mostly cancellations.</p></div>
+<div class="card"><p class="big">4 → 0</p><p class="small">Unknown child counts filled with 0, the most common value (93.6% of H2 bookings have no child). Not removed.</p></div>
+<div class="card"><p class="big">11</p><p class="small">Country groups kept: the 10 largest origins (BEL, BRA, DEU, ESP, FRA, GBR, ITA, NLD, PRT, USA) plus Other. CN merged into CHN, missing became Unknown.</p></div>
+</div>
+<div class="note small"><b>30.04% or 30.09%?</b> Project 1's "no repeats" scenario removed 25,916 rows (matching on all fields except Agent and Company) and got 30.04%. Project 2 removed 25,902 exact copies across all 31 columns, then the three other steps, and got 30.09%. Both numbers are correct for their own method.</div>
+</div></section>
+
+<section class="band alt" id="features"><div class="wrap">
+<h2>Features: 20 inputs became 56 model columns</h2>
+<div class="grid2">
+<div>
+<h3>12 numeric</h3>
+<p class="small">LeadTime, ADR, Adults, Children, Babies, StaysInWeekendNights, StaysInWeekNights, PreviousCancellations, PreviousBookingsNotCanceled, TotalOfSpecialRequests, DaysInWaitingList, IsRepeatedGuest</p>
+<h3>8 categorical, one-hot encoded</h3>
+<p class="small">ArrivalDateMonth, Meal, Country, MarketSegment, DistributionChannel, CustomerType, DepositType, ReservedRoomType</p>
+<p class="small"><code>pd.get_dummies(drop_first=True)</code> turns each category into 0/1 columns and drops one level per feature as the reference, so the columns are not exact copies of each other. Result: <b>56 columns</b>.</p>
+<p class="small"><b>Scaling</b> is not done up front. <code>StandardScaler</code> sits inside each model's pipeline, so the mean and standard deviation are learned from the training folds only (Lab 9).</p>
+</div>
+<div>
+<h3>Left out, and why</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Left out</th><th>Reason</th></tr></thead><tbody>
+<tr><td>ReservationStatus, ReservationStatusDate</td><td>Final outcome, leaks the answer</td></tr>
+<tr><td>AssignedRoomType, BookingChanges, RequiredCarParkingSpaces</td><td>Recorded after booking or at arrival</td></tr>
+<tr><td>Agent, Company</td><td>Identifiers with hundreds of codes</td></tr>
+<tr><td>ArrivalDateYear, WeekNumber, DayOfMonth</td><td>Calendar detail; month is kept</td></tr>
+</tbody></table></div>
+<h3>Feature selection evidence (Lab 6)</h3>
+<p class="small">Chi-squared and Extra Trees importance both rank <b>LeadTime 1st and ADR 2nd</b>. Special requests are 5th and 3rd, Non Refund 4th and 9th. A Lab 9 pipeline that cut the columns (PCA 10 + SelectKBest 20) scored F1 0.4898, below Logistic Regression on all 56 (0.5159), so <b>all 56 columns were kept</b>.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="setup"><div class="wrap">
+<h2>A fair test: every model sees the same rows</h2>
+<div class="grid3">
+<div class="card"><p class="big">10,000</p><p class="small">stratified sample used to compare all 15 models (SVM and KNN are slow on 50,000 rows). 30.09% cancelled, same as the full data.</p></div>
+<div class="card"><p class="big r">43,269</p><p class="small">bookings locked away, never used for training or tuning, used once for the final test (also 30.09% cancelled).</p></div>
+<div class="card"><p class="big">10 folds</p><p class="small"><code>StratifiedKFold(10, shuffle=True, random_state=7)</code>. Train on 9 folds of 1,000, test on the 10th, ten times. The folds are saved so every model is tested on exactly the same rows.</p></div>
+<div class="card"><p class="big">69.91%</p><p class="small"><b>The bar to beat.</b> Always saying "not cancelled" is right 69.91% of the time but catches zero cancellations (recall 0, F1 0).</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="models"><div class="wrap">
+<h2>Models: baselines look accurate but miss half the cancellations</h2>
+<p>15 models in four groups. Click a model to see its confusion matrix from the 10 folds (10,000 test predictions: 6,991 stays and 3,009 cancellations).</p>
+<div class="grid2" style="margin-top:10px">
+<div>
+<label for="cmsel" class="small mute">Model</label><br>
+<select id="cmsel"></select>
+<p class="small" id="cmhow" style="margin-top:10px"></p>
+<div class="cm" id="cm" style="margin-top:10px"></div>
+<p class="small mute" style="margin-top:6px">Rows are the truth, columns are the prediction. The outlined cell is missed cancellations.</p>
+</div>
+<div>
+<div class="metrics" id="cmmetrics"></div>
+<div class="note small" id="cmnote"></div>
+</div>
+</div>
+
+<h3 style="margin-top:34px">Inside the decision tree (CART, Gini)</h3>
+<div class="grid2">
+<div class="tree">
+<div class="node"><b>LeadTime ≤ 9.5 days?</b><br>all bookings: 30.1% cancel</div>
+<div class="row"><div class="node">Yes: 21.2% of bookings<br><b>only 11.4% cancel</b></div><div class="node">No: 78.8% of bookings<br><b>35.1% cancel</b><br><span class="small mute">then: any special request?</span></div></div>
+<div class="row"><div></div><div class="node r">No special request (38.2%)<br><b>46.0% cancel</b> vs 24.8% with one</div></div>
+</div>
+<div>
+<p>The tree asks one yes/no question per split, choosing the one that reduces <b>Gini impurity</b> most (0 = all one outcome, 0.5 = a 50/50 mix). It needs no scaling.</p>
+<p><b>Grown without limits it overfits:</b> depth 44, 2,076 leaves, ROC AUC 0.6753 (it gives hard yes/no answers and cannot rank bookings). Limiting it to <b>depth 8</b> (128 leaves) raised AUC to <b>0.7981</b> and accuracy to 0.7734. At depth 2 it predicts "stay" for everyone (F1 0).</p>
+<p class="small">Gini importance of the depth-8 tree: MarketSegment_Online TA 0.205, LeadTime 0.190, Country_PRT 0.164, TotalOfSpecialRequests 0.133.</p>
+</div>
+</div>
+
+<h3 style="margin-top:30px">Inside the neural network (multilayer perceptron)</h3>
+<div class="net"><div><b>56</b>inputs</div><div><b>32</b>ReLU</div><div><b>16</b>ReLU</div><div class="o"><b>1</b>sigmoid</div></div>
+<p style="margin-top:12px"><b>2,369 weights and biases</b> (1,824 + 528 + 17). Adam optimiser, learning rate 0.001, L2 penalty 0.0001. <b>Early stopping</b> holds out 10% of the training rows and stops after 10 epochs without improvement: best validation accuracy 0.7790 at epoch 9, stopped at epoch 20, best weights kept. F1 0.5673 and AUC 0.8097, better than every baseline. Sizes (16), (32, 16) and (64, 32) all score within 0.009 F1, so a bigger network did not clearly help.</p>
+
+<h3 style="margin-top:30px">Ensembles: many trees beat one</h3>
+<div class="grid2">
+<div class="card"><p class="kicker">Bagging (parallel, then vote)</p><p class="small"><b>Bagged CART:</b> 100 trees on bootstrap samples, majority vote. <b>Random Forest:</b> 100 trees, only 3 random columns per split. <b>Extra Trees:</b> 100 trees, random split points (7 columns). Voting cancels out one tree's noise: F1 0.5470 → 0.6014, false alarms 1,425 → 853.</p></div>
+<div class="card"><p class="kicker">Boosting (in sequence, each fixes earlier errors)</p><p class="small"><b>AdaBoost:</b> 30 one-split stumps, too simple for 56 columns (F1 0.5341). <b>Stochastic GB:</b> 100 trees, each on a random 80% of rows. Highest accuracy of all 15 (0.7880) but recall only 0.5045.</p></div>
+</div>
+<p class="note small">Every ensemble still has recall 0.44 to 0.55. They are trained to maximise accuracy on data that is 70% stays, so they lean towards "stay".</p>
+
+<h3 style="margin-top:30px">Tuning: one setting changed the story</h3>
+<p><code>class_weight="balanced"</code> makes each cancellation count more in training (roughly 70/30), so the model stops favouring "stay". All five best grid combinations used it.</p>
+<div class="legend"><span><i class="sw" style="background:var(--dim)"></i>Before tuning</span><span><i class="sw" style="background:var(--brick)"></i>After tuning</span></div>
+<div class="bars" id="tunebars"></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Search</th><th>Best settings</th><th class="num">F1</th></tr></thead><tbody>
+<tr><td>Grid, Random Forest (16 combos × 10 folds)</td><td>balanced, max_depth 10, max_features 10, 100 trees</td><td class="num">0.6412</td></tr>
+<tr class="win"><td>Random, Random Forest (12 draws)</td><td>balanced, max_depth 20, max_features 19, min_samples_leaf 4, 289 trees</td><td class="num">0.6543</td></tr>
+<tr><td>Random, Logistic Regression (12 draws)</td><td>balanced, C = 0.0803</td><td class="num">0.6129</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:8px">Random search beat the grid with fewer tries because it reached settings the grid did not include (19 columns per split, at least 4 bookings per leaf). The price of tuning: false alarms rose from 638 to 1,387 for the Random Forest, and precision fell from 0.6900 to 0.6067.</p>
+</div></section>
+
+<section class="band" id="board"><div class="wrap">
+<h2>Leaderboard: the ranking depends on which score you sort by</h2>
+<p>Mean over the 10 folds on the 10,000-row sample. Sort by F1 and the tuned models take the top three; sort by accuracy and Stochastic GB wins; sort by recall and Naive Bayes wins. That is the whole argument for using F1.</p>
+<div class="seg" id="sortby" role="group" aria-label="Sort by"></div>
+<div class="legend"><span><i class="sw" style="background:var(--dim)"></i>Baseline</span><span><i class="sw" style="background:var(--black)"></i>Neural network or ensemble</span><span><i class="sw" style="background:var(--brick)"></i>Tuned</span></div>
+<div class="bars" id="boardbars"></div>
+<p class="small mute" id="boardnote"></p>
+<details style="margin-top:10px"><summary>Full table of all 15 models</summary><div class="a scroll" style="padding-left:0"><table><thead><tr><th>Model</th><th>Group</th><th class="num">Acc.</th><th class="num">Prec.</th><th class="num">Recall</th><th class="num">F1</th><th class="num">AUC</th></tr></thead><tbody id="fulltab"></tbody></table></div></details>
+</div></section>
+
+<section class="band alt" id="final"><div class="wrap">
+<h2>The result held on 43,269 unseen bookings</h2>
+<p>The Random Forest tuned by random search was trained on the 10,000-row sample and tested once on the locked-away bookings.</p>
+<div class="grid3" style="margin-top:12px" id="finalkpi"></div>
+<div class="grid2" style="margin-top:22px">
+<div>
+<h3>Confusion matrix on unseen data</h3>
+<div class="cm" id="cmfinal"></div>
+<p class="small" style="margin-top:8px">13,021 real cancellations: 9,291 caught, 3,730 missed. 30,248 real stays: 5,936 false alarms.</p>
+</div>
+<div>
+<h3>What drives the prediction (feature importance)</h3>
+<div class="bars" id="impbars"></div>
+<p class="small">The top three match both feature-selection methods and the Project 1 exploration. Importance shows what the forest uses, not what causes a cancellation.</p>
+</div>
+</div>
+<h3>The explainable alternative: tuned Logistic Regression</h3>
+<p class="small">One weight per column on scaled data. Positive means more likely to cancel. It gives up about 4 F1 points (0.6129 against 0.6543) but every decision can be explained.</p>
+<div class="bars" id="coefbars"></div>
+
+<h3 style="margin-top:28px">Recommendation and what the group learned</h3>
+<div class="grid3">
+<div class="card"><p class="kicker">Use</p><p>The Random Forest tuned by random search (F1 0.6578 on unseen data). If the hotel must explain each decision, use the tuned Logistic Regression (F1 0.6129).</p></div>
+<div class="card"><p class="kicker">Leakage was the risk</p><p>Post-booking columns and 25,902 repeated records would have made the models look far better than they are.</p></div>
+<div class="card"><p class="kicker">Accuracy misleads</p><p>Models beat 69.91% while missing half the cancellations. Balanced weights lifted recall above 0.71, more than ensembles did.</p></div>
+</div>
+<p class="note small"><b>Limits stated by the group:</b> one city hotel in Portugal, 2015 to 2017, so the model needs retraining elsewhere. Models compared on a 10,000-row sample. Tuned on the same folds used to score them (the unseen test backs the scores up). About 2% of sample rows still share features with another row after cleaning, a small risk of fold overlap. The Non Refund pattern is used by the model but its business meaning is unconfirmed.</p>
+</div></section>
+
+<section class="band" id="slides"><div class="wrap">
+<h2>Slide by slide: what to say, and what to fix first</h2>
+<p>Four charts in the deck show numbers (1, 2, 3...) instead of model or feature names on their axis. The audience cannot tell which bar is which. The correct labels, taken from the notebook, are listed under each slide marked <span class="fix">Fix</span>.</p>
+<div id="slidelist"></div>
+</div></section>
+
+<section class="band alt" id="qa"><div class="wrap">
+<h2>Likely questions, with answers</h2>
+<p>Turn on quiz mode to hide the answers and test yourself. Search filters the list.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0 6px">
+<input type="search" id="qsearch" placeholder="Search questions" aria-label="Search questions">
+<button class="btn" id="quiz" aria-pressed="false">Quiz mode: off</button>
+<button class="btn" id="openall">Open all</button>
+</div>
+<p class="small mute" id="qcount"></p>
+<div id="qalist"></div>
+</div></section>
+
+<section class="band" id="terms"><div class="wrap">
+<h2>Every term, explained from zero</h2>
+<p>Each card says what the term means in plain words, which part of the course it comes from, and how it shows up in this project. The course sources are the Lab 5, 6 and 7 sheets, the Lab 8 to 10 topics as your notebook cites them, and the two textbooks cited in your reports.</p>
+<input type="search" id="tsearch" placeholder="Search terms" aria-label="Search terms">
+<p class="small mute" id="tcount"></p>
+<div id="tlist"></div>
+</div></section>
+
+<footer class="band alt"><div class="wrap">
+<p>Sources: Group 11 presentation deck (17 slides), Project1_Hotel_audited.ipynb, Project2_Hotel_audited.ipynb, PROJECT1_REPORT_HOTELBOOKING_v3.docx, PROJECT2_REPORT_HOTELBOOKING.docx. Data: Antonio, de Almeida and Nunes (2019), Data in Brief 22: 41–49. Group: Muhammad Farid Azizi bin Nurahim, Ling Chin Wei, Aqil Hazim bin Mohd Rifaie, Muhammad Arif Fahim bin Muhammad Sharul Azlee.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pct=v=>(v*100).toFixed(2)+'%';
+const f4=v=>v.toFixed(4);
+
+/* flow */
+const flow=[
+ {n:'2',t:'Datasets',d:'H1 resort, H2 city',x:'Two hotel booking files from the same public source, same 31 columns. H1 has 40,060 bookings (27.76% cancelled), H2 has 79,330 (41.73%).',h:'#data'},
+ {n:'EDA',t:'Explore',d:'Project 1',x:'Statistics and plots for both hotels. Lead time, special requests, deposit type, country and market segment are most linked to cancelling.',h:'#eda'},
+ {n:'4',t:'Quality issues',d:'Missing, codes, outliers, repeats',x:'Missing countries, two codes for China, a EUR 5,400 rate and bookings with no guests, and many repeated rows (32.67% at H2). Only the repeats change the story.',h:'#quality'},
+ {n:'H2',t:'Choose',d:'Better by a small margin',x:'H2 wins on completeness, consistent coding, size and the strength of its link to cancellation. H1 wins on implausible values and repeats.',h:'#choice'},
+ {n:'53,269',t:'Clean',d:'from 79,330',x:'Drop 25,902 exact repeats, 154 no-guest bookings, the EUR 5,400 rate and 4 Undefined labels. Remove 5 leaking columns. 30.09% cancelled.',h:'#cleaning'},
+ {n:'56',t:'Encode',d:'12 numeric + 8 categorical',x:'One-hot encoding with drop_first=True. Scaling inside each pipeline so nothing leaks from the test fold.',h:'#features'},
+ {n:'15',t:'Models',d:'10-fold CV on 10,000',x:'6 baselines, a neural network, 5 ensembles and 3 tuned models, all on the same 10 folds. class_weight="balanced" was the setting that mattered.',h:'#models'},
+ {n:'0.6578',t:'Final F1',d:'on 43,269 unseen',x:'Tuned Random Forest: accuracy 0.7766, recall 0.7135, F1 0.6578, ROC AUC 0.8417. Almost the same as cross-validation, so the estimate held.',h:'#final'}];
+let fi=7;
+const drawFlow=()=>{
+ $('flow').innerHTML=flow.map((s,i)=>`<button role="tab" aria-selected="${i===fi}" class="${i===fi?'on':''}" data-i="${i}"><span class="n">${s.n}</span><span class="t">${s.t}</span><span class="d">${s.d}</span></button>`).join('');
+ const s=flow[fi];$('flowdetail').innerHTML=`<b>${s.t}.</b> ${s.x} <a href="${s.h}">Read this part</a>`;
+};
+$('flow').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fi=+b.dataset.i;drawFlow()}});
+drawFlow();
+
+/* ABT */
+const abt=[['LeadTime','number, days','Time from booking entry to arrival'],['ADR','number, EUR/night','Average daily rate'],['Adults','number','Adults booked'],['Children','number','Children booked'],['Babies','number','Babies booked'],['StaysInWeekNights','number','Monday to Friday nights'],['StaysInWeekendNights','number','Saturday and Sunday nights'],['PreviousCancellations','number','Earlier cancellations by the customer'],['TotalOfSpecialRequests','number','Special requests recorded'],['Country','category','Guest origin code'],['MarketSegment','category','e.g. Online TA, Groups, Direct'],['Meal','category','Meal package (BB, HB, SC...)'],['ArrivalDateMonth','category','Scheduled arrival month'],['CustomerType','category','Transient, Contract, Group...'],['DepositType','category','No Deposit, Non Refund, Refundable']];
+$('abt').innerHTML=abt.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+/* paired bars */
+const pair=(rows,max,fmt)=>rows.map(r=>`<div class="bar pair"><div class="lab">${r[0]}</div><div class="trk"><div class="fill" style="width:${r[1]/max*100}%"><span>${fmt(r[1])}</span></div><div class="fill r" style="width:${r[2]/max*100}%"><span>${fmt(r[2])}</span></div></div></div>`).join('');
+$('leadbars').innerHTML=pair([['0 to 7 days',6.52,12.20],['8 to 30 days',21.90,30.91],['31 to 90 days',32.45,39.91],['91 days or more',39.44,55.74]],60,v=>v.toFixed(1)+'%');
+$('vbars').innerHTML=pair([['DepositType',.323,.518],['Country',.304,.407],['MarketSegment',.253,.292],['CustomerType',.141,.153],['ArrivalDateMonth',.116,.056],['Meal',.111,.046]],.6,v=>v.toFixed(3));
+
+/* scorecard */
+const sc=[['Completeness','Bookings with an unresolved field','1.158%','0.035%','H2'],['Consistency','Labels for "no meal package"','2','1','H2'],['Consistency','Bookings with an implausible value','0.035%','0.212%','H1'],['Consistency','Repeated records','15.24%','32.67%','H1'],['Usefulness','Number of bookings','40,060','79,330','H2'],['Usefulness','Link to IsCanceled (Cramér\'s V, DepositType)','0.323','0.518','H2']];
+$('score').innerHTML=sc.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td><b style="color:${r[4]==='H2'?'var(--brick)':'inherit'}">${r[4]}</b></td></tr>`).join('');
+
+/* scenarios */
+const scen=[['As recorded',27.76,41.73,'The baseline: 13.96 points apart.'],['No unresolved',27.98,41.71,'Dropping bookings with an unknown field moves the rates by 0.22 points (H1) and 0.02 (H2). Missing values barely matter.'],['No repeats',23.48,30.04,'Dropping repeated records moves H1 by 4.28 points and H2 by 11.69. The gap shrinks to 6.56 points but H2 is still higher. This is the only issue that could change the story.'],['No extreme ADR',27.76,41.73,'Dropping the negative rate and the EUR 5,400 rate changes nothing in the cancellation rate, and lowers the H2 mean ADR by only EUR 0.06.']];
+let si=2;
+const drawScen=()=>{
+ $('scen').innerHTML=scen.map((s,i)=>`<button aria-pressed="${i===si}" data-i="${i}">${s[0]}</button>`).join('');
+ const s=scen[si];$('scenbars').innerHTML=pair([['Cancelled',s[1],s[2]]],50,v=>v.toFixed(2)+'%');
+ $('scentext').textContent=s[3];
+};
+$('scen').addEventListener('click',e=>{const b=e.target.closest('button');if(b){si=+b.dataset.i;drawScen()}});
+drawScen();
+
+/* cleaning steps */
+const steps=[['Source file',79330,0,'All H2 bookings as published.'],['Drop exact repeated records',53428,25902,'drop_duplicates() removes rows identical to an earlier row in all 31 columns. Kept in Project 1 for description, removed here so a booking cannot sit in a training fold while its twin is in the test fold.'],['Drop bookings with no guests',53274,154,'0 adults, 0 children and 0 babies cannot be a real stay. (The 4 unknown child counts were filled with 0 just before this step.)'],['Drop the EUR 5,400 rate',53273,1,'The only booking above EUR 1,000. The next highest rate is EUR 510.'],['Drop Undefined labels',53269,4,'Bookings with an Undefined market segment or distribution channel. Then CN is merged into CHN and countries are grouped into the top 10 plus Other.']];
+let ci=4;
+const drawSteps=()=>{
+ $('steps').innerHTML=steps.map((s,i)=>`<button class="step ${i===ci?'cur':''} ${i>ci?'off':''}" data-i="${i}" aria-pressed="${i===ci}"><span><b>${s[0]}</b>${s[2]?`<br><span class="small mute">−${s[2].toLocaleString()}</span>`:''}</span><span class="trk"><span class="fill" style="display:block;width:${s[1]/79330*100}%"></span></span><span class="cnt">${s[1].toLocaleString()}</span></button>`).join('');
+ $('stepnote').innerHTML=`<b>${steps[ci][0]}.</b> ${steps[ci][3]}`;
+};
+$('steps').addEventListener('click',e=>{const b=e.target.closest('.step');if(b){ci=+b.dataset.i;drawSteps()}});
+drawSteps();
+
+/* models */
+const M=[
+ ['LR','Baseline',.7605,.6573,.4250,.5159,.7915,[6326,665,1730,1279],'Logistic Regression: a weighted sum of the scaled features turned into a probability.'],
+ ['LDA','Baseline',.7564,.6561,.3991,.4961,.7855,[6363,628,1808,1201],'Linear Discriminant Analysis: finds the straight line that best separates the two classes.'],
+ ['KNN','Baseline',.7172,.5384,.4237,.4742,.7130,[5897,1094,1734,1275],'K-Nearest Neighbours (k = 5): copies the outcome of the most similar past bookings. Needs scaling.'],
+ ['CART','Baseline',.7236,.5401,.5550,.5470,.6753,[5566,1425,1339,1670],'Decision tree grown without limits (depth 44). Best baseline F1 but lowest AUC.'],
+ ['NB','Baseline',.5801,.4027,.8175,.5396,.7098,[3341,3650,549,2460],'Gaussian Naive Bayes: assumes features are independent. Flags far too many bookings.'],
+ ['SVM','Baseline',.7766,.7013,.4480,.5463,.8067,[6418,573,1661,1348],'Support Vector Machine (RBF kernel). Strongest baseline on accuracy, precision and AUC.'],
+ ['Neural network (MLP)','Neural network',.7720,.6608,.4985,.5673,.8097,null,'56 → 32 → 16 → 1 with early stopping. Its confusion matrix is not printed in the notebook.'],
+ ['Bagged CART','Ensemble',.7800,.6607,.5523,.6014,.8215,[6138,853,1347,1662],'100 trees on bootstrap samples, majority vote.'],
+ ['Random Forest','Ensemble',.7773,.6900,.4719,.5602,.8195,[6353,638,1589,1420],'100 trees, 3 random columns per split.'],
+ ['Extra Trees','Ensemble',.7715,.6555,.5078,.5721,.8052,[6187,804,1481,1528],'100 trees with random split points.'],
+ ['AdaBoost','Ensemble',.7683,.6761,.4427,.5341,.7843,[6351,640,1677,1332],'30 one-split stumps in sequence, each focusing on earlier mistakes.'],
+ ['Stochastic GB','Ensemble',.7880,.7061,.5045,.5880,.8325,[6362,629,1491,1518],'100 trees in sequence, each on a random 80% of rows. Most accurate of all 15.'],
+ ['RF tuned (grid)','Tuned',.7601,.5841,.7125,.6412,.8308,[5457,1534,865,2144],'Grid search: balanced, depth 10, 10 features, 100 trees.'],
+ ['RF tuned (random)','Tuned',.7742,.6067,.7105,.6543,.8370,[5604,1387,871,2138],'Random search: balanced, depth 20, 19 features, leaf 4, 289 trees. The chosen model.'],
+ ['LR tuned (random)','Tuned',.7211,.5264,.7341,.6129,.7912,[5002,1989,800,2209],'Random search: balanced, C = 0.0803. The explainable fallback.']];
+const notes={
+ 'NB':'Catches 82% of cancellations but raises 3,650 false alarms, more than half of the 6,991 stays. Its accuracy (0.5801) is below the 69.91% "always stay" bar.',
+ 'SVM':'Accuracy 0.7766 looks good, yet it misses 1,661 of 3,009 cancellations.',
+ 'LR':'Misses 1,730 of 3,009 cancellations: recognises 90% of stays but only 42.5% of cancellations.',
+ 'LDA':'Misses the most cancellations of any model (1,808).',
+ 'KNN':'Lowest F1 of all 15 (0.4742).',
+ 'CART':'More balanced than the linear models (1,339 missed, 1,425 false alarms), but a fully grown tree only gives yes or no, so its ROC curve is a straight line through one point.',
+ 'Bagged CART':'Compared with one tree: almost the same misses (1,347 vs 1,339) but far fewer false alarms (853 vs 1,425). Best untuned F1.',
+ 'Random Forest':'High precision (0.69) but recall only 0.47, before tuning.',
+ 'Stochastic GB':'Best accuracy (0.7880) of all 15, but recall is only 0.50. This is why accuracy was not the deciding score.',
+ 'AdaBoost':'Weakest ensemble: 30 stumps are too simple for 56 columns.',
+ 'RF tuned (random)':'Catches 2,138 of 3,009 cancellations (871 missed vs 1,589 before tuning). The price is 1,387 false alarms instead of 638. Highest AUC (0.8370) and smallest fold spread (std 0.0074).',
+ 'RF tuned (grid)':'Recall 0.71 like the random-search forest, but more false alarms (1,534).',
+ 'LR tuned (random)':'Highest recall of the tuned models (0.7341). Its AUC barely changed from untuned LR (0.791 both): class_weight moved the decision point along the same curve rather than making it rank better.',
+ 'Neural network (MLP)':'Better F1 and AUC than every baseline, but still misses about half the cancellations (recall 0.4985).',
+ 'Extra Trees':'Middle of the pack: F1 0.5721.'};
+const cmHTML=c=>{const [tn,fp,fn,tp]=c;return `<div class="h"></div><div class="h">Predicted stay</div><div class="h">Predicted cancel</div>
+<div class="h" style="text-align:right">Actual stay</div><div class="c good">${tn.toLocaleString()}<small>correct stay (TN)</small></div><div class="c bad">${fp.toLocaleString()}<small>false alarm (FP)</small></div>
+<div class="h" style="text-align:right">Actual cancel</div><div class="c bad fn">${fn.toLocaleString()}<small>missed (FN)</small></div><div class="c good">${tp.toLocaleString()}<small>caught (TP)</small></div>`};
+$('cmsel').innerHTML=M.map((m,i)=>`<option value="${i}" ${i===5?'selected':''}>${m[0]} · ${m[1]}</option>`).join('');
+const drawCM=()=>{
+ const m=M[+$('cmsel').value];
+ $('cmhow').textContent=m[8];
+ $('cm').innerHTML=m[7]?cmHTML(m[7]):'<div class="c good" style="grid-column:1/-1">Not printed in the notebook</div>';
+ $('cmmetrics').innerHTML=[['Accuracy',m[2],'share of all predictions right'],['Precision',m[3],'of flagged bookings, share that cancelled'],['Recall',m[4],'of real cancellations, share caught'],['F1',m[5],'balance of precision and recall'],['ROC AUC',m[6],'ranking quality, 0.5 = guessing']].map(x=>`<div class="m"><b style="${x[0]==='F1'?'color:var(--brick)':''}">${f4(x[1])}</b><span>${x[0]}: ${x[2]}</span></div>`).join('');
+ $('cmnote').innerHTML=(notes[m[0]]||'')+(m[2]<.6991?' <b>Below the 69.91% bar.</b>':'');
+};
+$('cmsel').addEventListener('change',drawCM);drawCM();
+
+/* tuning bars */
+$('tunebars').innerHTML=pair([['Random Forest recall',.4719,.7105],['Logistic Reg. recall',.4250,.7341],['Random Forest F1',.5602,.6543],['Logistic Reg. F1',.5159,.6129]],.8,v=>v.toFixed(2));
+
+/* leaderboard */
+const keys=[['F1',5],['Accuracy',2],['Recall',4],['Precision',3],['ROC AUC',6]];
+let ki=0;
+const bnote={0:'F1: the three tuned models lead, then Bagged CART. KNN is last.',1:'Accuracy: Stochastic GB leads (0.7880) and the tuned LR drops to 13th. Naive Bayes is the only model below the 69.91% bar.',2:'Recall: Naive Bayes leads (0.8175) because it flags almost everything, then the three tuned models.',3:'Precision: Stochastic GB and SVM lead, the cautious models that rarely flag a booking. The tuned models drop because they flag more.',4:'ROC AUC: RF tuned (random) leads (0.8370), then Stochastic GB (0.8325). Fully grown CART is last (0.6753).'};
+const drawBoard=()=>{
+ const k=keys[ki][1];const rows=[...M].sort((a,b)=>b[k]-a[k]);
+ $('sortby').innerHTML=keys.map((x,i)=>`<button aria-pressed="${i===ki}" data-i="${i}">${x[0]}</button>`).join('');
+ $('boardbars').innerHTML=rows.map(m=>`<div class="bar"><div class="lab">${m[0]}</div><div class="trk"><div class="fill ${m[1]==='Tuned'?'r':m[1]==='Baseline'?'':'k'}" style="width:${m[k]*100}%"><span>${f4(m[k])}</span></div></div></div>`).join('')+(k===2?`<div class="bar"><div class="lab"><b>Always "stay"</b></div><div class="trk"><div class="fill" style="width:69.91%;background:transparent;border:2px dashed var(--brick);color:var(--brick)"><span>0.6991</span></div></div></div>`:'');
+ $('boardnote').textContent=bnote[ki];
+};
+$('sortby').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ki=+b.dataset.i;drawBoard()}});
+drawBoard();
+$('fulltab').innerHTML=[...M].sort((a,b)=>b[5]-a[5]).map(m=>`<tr class="${m[0]==='RF tuned (random)'?'win':''}"><td>${m[0]}</td><td>${m[1]}</td>${[2,3,4,5,6].map(i=>`<td class="num">${f4(m[i])}</td>`).join('')}</tr>`).join('');
+
+/* final */
+$('finalkpi').innerHTML=[['0.7766','accuracy','cross-validation 0.7742'],['0.7135','recall: 9,291 of 13,021 caught','cross-validation 0.7105'],['0.6578','F1','cross-validation 0.6543'],['0.8417','ROC AUC','cross-validation 0.8370'],['0.6102','precision','cross-validation 0.6067']].map((x,i)=>`<div class="card"><p class="big ${i===2?'r':''}">${x[0]}</p><p class="small"><b>${x[1]}</b><br><span class="mute">${x[2]}</span></p></div>`).join('');
+$('cmfinal').innerHTML=cmHTML([24312,5936,3730,9291]);
+const bars1=(rows,max,cls)=>rows.map(r=>`<div class="bar"><div class="lab">${r[0]}</div><div class="trk"><div class="fill ${cls||''}" style="width:${Math.abs(r[1])/max*100}%"><span>${r[1].toFixed(3)}</span></div></div></div>`).join('');
+$('impbars').innerHTML=bars1([['LeadTime',.218],['ADR',.125],['TotalOfSpecialRequests',.111],['Country_PRT',.095],['MarketSegment_Online TA',.066],['StaysInWeekNights',.042],['StaysInWeekendNights',.027],['DepositType_Non Refund',.025]],.25,'r');
+$('coefbars').innerHTML=[['Country_PRT',.696],['TotalOfSpecialRequests',-.625],['PreviousCancellations',.582],['LeadTime',.543],['DepositType_Non Refund',.456],['PreviousBookingsNotCanceled',-.448],['ADR',.399],['MarketSegment_Online TA',.378],['MarketSegment_Offline TA/TO',-.260],['DistributionChannel_TA/TO',.251]].map(r=>`<div class="bar"><div class="lab">${r[0]}</div><div class="trk"><div class="fill ${r[1]>0?'r':''}" style="width:${Math.abs(r[1])/.8*100}%"><span>${r[1]>0?'+':'−'}${Math.abs(r[1]).toFixed(3)}</span></div></div></div>`).join('')+'<p class="small mute">Brick = raises the chance of cancelling, grey = lowers it.</p>';
+
+/* slides */
+const S=[
+ [1,'Title: Hotel Booking Cancellation Prediction','Introduce the group and the two-part story: first judge which dataset is better (Project 1), then predict cancellations on it (Project 2).',''],
+ [2,'Two hotels, same format','Same source, same 31 columns, same coding, so any quality gap comes from the data. H1 40,060 bookings at 27.76% cancelled; H2 79,330 at 41.73%. One ABT per hotel: 15 features + IsCanceled. NULL in Agent means "no agent", not missing. Walk through the five steps on the right.',''],
+ [3,'Lead time drives cancellation','Cancellation rises with lead time in both hotels, and H2 is higher in every band (0–7 days: 6.5% vs 12.2%; 91+ days: 39.4% vs 55.7%). Lead time correlation 0.229 / 0.309; special requests −0.101 / −0.294.',''],
+ [4,'What else predicts cancellation?','Cramér\'s V: DepositType strongest (0.323 / 0.518), then Country and MarketSegment. Non Refund bookings cancelled 95.99% / 99.81%, which looks wrong, so it is a validity warning. Groups cancel most. Season matters at H1 only.','The chart\'s left labels are cut off ("epositType", "etSegment", "tomerType", "DateMonth"). Widen the label area so they read DepositType, MarketSegment, CustomerType, ArrivalDateMonth.'],
+ [5,'Data quality issues','Four problems, each with a plan: missing values (report, keep), irregular cardinality (combine, group), outliers (flag, do not delete; IQR alone is misleading), repeated records (keep for now, test with and without).',''],
+ [6,'H2 is the better dataset','Read the scorecard: H2 wins completeness, meal coding, size and link strength; H1 wins implausible values and repeats. Only repeats move the result (−4.28 / −11.69 points), H2 stays higher in all scenarios. Say "by a small margin".',''],
+ [7,'Can we spot a cancellation before it happens?','Using only what is known at booking time, predict IsCanceled (no-shows count as cancelled). Explain FN (empty room, lost revenue) vs FP (overbooking, guest turned away), hence precision, recall and F1, not accuracy alone.',''],
+ [8,'Cleaning: 79,330 → 53,269','Four steps: −25,902 repeats, −154 no-guest, −1 EUR 5,400, −4 Undefined. Repeats removed so a booking cannot be in training while its twin is in testing. Then the leakage columns on the right. 20 features become 56 columns.',''],
+ [9,'A fair test for every model','10,000 stratified rows for comparing all 15 models, 43,269 locked away for one final test. 10-fold stratified CV, same folds, random_state 7. The bar to beat: 69.91%.',''],
+ [10,'Baselines look accurate but miss half','SVM best baseline (accuracy 0.7766, AUC 0.8067) but misses 1,661 of 3,009. LR, LDA, KNN and SVM all catch under half. NB catches 82% but raises 3,650 false alarms.','Bars are labelled 1–6. In order they are: 1 LR, 2 LDA, 3 KNN, 4 CART, 5 NB, 6 SVM.'],
+ [11,'Inside the models: tree and neural network','Tree: first split LeadTime ≤ 9.5 (11.4% vs 35.1% cancel), then special requests. Full tree depth 44, 2,076 leaves overfits; depth 8 raised AUC from 0.675 to 0.798. MLP: 56 → 32 → 16 → 1, 2,369 weights, early stopping at epoch 20 (best at 9), F1 0.5673, AUC 0.8097.',''],
+ [12,'Ensembles improve on a single tree','Bagging vs boosting in one line each. Bagged CART best F1 (0.6014) and false alarms 1,425 → 853. But every ensemble has recall 0.44–0.55 because it is trained for accuracy on 70% stays.','The last sentence ends abruptly ("trained for accuracy on 70% stays"). Say it as: "because they are trained for accuracy and 70% of bookings are stays".'],
+ [13,'One setting changed the story','class_weight="balanced". Random search on RF found F1 0.6543. Price: 1,387 false alarms instead of 638.','Bars are labelled 1 and 2. They are: 1 Random Forest (recall 0.47 → 0.71), 2 Logistic Regression (0.43 → 0.73).'],
+ [14,'Tuned models take the top three on F1','RF tuned (random) F1 0.6543, AUC 0.8370, best of 15. Stochastic GB most accurate (0.7880) but recall 0.50. Tuned F1 boxes sit above every baseline, so it is not fold luck.','Bars are labelled 1–15. From bottom (1) to top (15): KNN 0.474, LDA 0.496, LR 0.516, AdaBoost 0.534, NB 0.540, SVM 0.546, CART 0.547, Random Forest 0.560, MLP 0.567, Extra Trees 0.572, Stochastic GB 0.588, Bagged CART 0.601, LR tuned 0.613, RF tuned (grid) 0.641, RF tuned (random) 0.654.'],
+ [15,'The result held on 43,269 unseen bookings','Accuracy 0.7766, recall 0.7135 (9,291 of 13,021), F1 0.6578, AUC 0.8417. Almost the same as cross-validation, so not over-optimistic. 9,291 caught, 3,730 missed, 5,936 false alarms.','Feature bars are labelled 1–6, and the chart title is dark text on the dark background. From top (6) to bottom (1): LeadTime 0.218, ADR 0.125, TotalOfSpecialRequests 0.111, Country_PRT 0.095, MarketSegment_Online TA 0.066, StaysInWeekNights 0.042.'],
+ [16,'Recommendation and what we learned','Use the RF tuned by random search; tuned LR if each decision must be explained. Three lessons: leakage, accuracy misleads, tuning beat ensembles. State the limits honestly.',''],
+ [17,'Thank you and questions','Names and matric numbers, and the data citation.','']];
+$('slidelist').innerHTML=S.map(s=>`<div class="slide"><div class="pg">${s[0]}</div><div><b>${s[1]}</b><p class="small" style="margin:4px 0 0">${s[2]}</p>${s[3]?`<p class="small" style="margin:6px 0 0"><span class="fix">Fix:</span> ${s[3]}</p>`:''}</div></div>`).join('');
+
+/* Q&A */
+const Q=[
+ ['Dataset','Why did you choose these two datasets?','They come from one published source (Antonio, de Almeida and Nunes, 2019), cover the same domain, and share the same 31 columns and coding rules. So any quality difference is a difference in the data, not in the format. Both easily pass the assignment minimums (3,000 rows, 15 features).'],
+ ['Dataset','What does one row represent, and what is the target?','One hotel booking with an arrival between July 2015 and August 2017. The target IsCanceled is 1 if the booking was cancelled (no-shows included) and 0 if the guest checked out.'],
+ ['Project 1','Why H2 and not H1?','H2 has far fewer unresolved fields (0.035% vs 1.158%), one label for "no meal package" instead of two, twice the bookings, and a stronger link to the target (Cramér\'s V 0.518 vs 0.323). H1 is better on implausible values and repeated records. We call it "better by a small margin", and the sensitivity test showed H2 cancels more than H1 under every cleaning choice.'],
+ ['Project 1','Isn\'t the scorecard really a tie?','On the four issue types alone it is 2–2, and the notebook says so. The deck adds two usefulness measures (size and link strength), which tip it to H2. If someone weights repeated records above completeness, H1 is defensible; we chose to weight completeness and consistent coding because they silently affect every analysis.'],
+ ['Project 1','Why did you keep the repeated records in Project 1 but remove them in Project 2?','There is no booking ID, so we cannot prove a repeated row is an error; groups can book identical rooms. For describing the data we kept them and reported results with and without. For modelling they are a real risk: a booking in the training folds and its twin in the test fold would let the model memorise the answer, so 25,902 exact copies were removed.'],
+ ['Project 1','Why not just delete outliers using the IQR rule?','The IQR rule flags valid values. For sparse counts like Adults, Q1 equals Q3, so it flags every booking that is not two adults (21.6% at H1). It also misses the H1 negative rate, because the lower fence is EUR −62.50. So we added plausibility checks (negative rate, rate above EUR 1,000, no guests) instead of deleting by rule.'],
+ ['Project 1','What is Cramér\'s V and why use it?','It turns a chi-squared test of independence into a 0 to 1 strength of link between a category and the target. With tens of thousands of rows every feature is "significant" (largest p-value 1.53e-36), so the strength is what tells features apart.'],
+ ['Project 1','Why is Non Refund flagged as a problem?','A non-refundable booking should discourage cancelling, yet 95.99% (H1) and 99.81% (H2) of them were cancelled. The label may not describe the real policy, so it is a validity warning to confirm with the data owner. The model still uses it because it is known at booking time, and the group lists it as a limitation.'],
+ ['Project 2','What is data leakage, and which columns did you remove?','Leakage is when a feature carries information that would not exist when the prediction is made. ReservationStatus (and its date) is the outcome itself; AssignedRoomType is set at check-in (5.81% cancel when it differs); RequiredCarParkingSpaces is recorded on arrival (0% cancel); BookingChanges keeps counting until the stay. With them the model would look excellent and fail on real new bookings.'],
+ ['Project 2','Why is the cancellation rate 30.09% after cleaning, not 41.73%?','Most of the 25,902 repeated rows were cancellations, so removing them lowers the rate. Project 1\'s "no repeats" scenario gave 30.04% because it matched on all fields except Agent and Company (25,916 rows); Project 2 matched on all 31 columns and then did three more small steps.'],
+ ['Project 2','Why use F1 and not accuracy?','70% of bookings are stays, so a model that always says "stay" already gets 69.91% accuracy while catching nothing. Most baselines beat that bar and still miss more than half the cancellations. F1 balances precision (are the flags right?) and recall (did we catch them?), which is what the hotel cares about.'],
+ ['Project 2','Why compare models on a 10,000-row sample?','SVM and KNN are slow on 50,000 rows. A stratified sample keeps the 30.09% cancellation share, and every model uses the same 10 saved folds, so the comparison is fair. The other 43,269 rows were kept untouched for the final test.'],
+ ['Project 2','Why stratified 10-fold cross-validation?','Ten train/test rounds give a mean and a spread instead of one lucky split, and stratifying keeps the same share of cancellations in every fold. Fold accuracy standard deviations are only 0.007 to 0.016, smaller than the gaps between models.'],
+ ['Project 2','Why scale inside a pipeline?','So the scaler learns the mean and standard deviation from the training folds only (Lab 9). The group tested it: KNN scored 0.7173 with leaky scaling and 0.7172 inside the pipeline. The leak was tiny here, but the pipeline gives the honest number and protects steps that learn more from the data.'],
+ ['Project 2','Why one-hot encoding with drop_first=True?','Models need numbers, and one-hot makes one 0/1 column per category level. Dropping one level per feature avoids columns that are exact combinations of each other. 12 numeric + 8 categorical features became 56 columns.'],
+ ['Project 2','Why keep all 56 columns instead of selecting features?','Every column is known at booking time and the leaking ones were already removed. The Lab 9 pipeline that reduced columns (PCA 10 + SelectKBest 20) scored F1 0.4898, lower than Logistic Regression on all 56 (0.5159).'],
+ ['Models','Why does the decision tree have such a low AUC?','Grown without limits it reached depth 44 and 2,076 leaves, memorising single bookings and giving only hard yes/no answers, so it cannot rank bookings. Limiting depth to 8 raised AUC from 0.6753 to 0.7981.'],
+ ['Models','Explain the neural network.','A multilayer perceptron: 56 inputs, hidden layers of 32 and 16 ReLU neurons, one sigmoid output giving the probability of cancelling. 2,369 weights. Adam, learning rate 0.001, L2 0.0001. Early stopping held out 10% of training rows; best validation accuracy 0.7790 at epoch 9, stopped at epoch 20. F1 0.5673, AUC 0.8097.'],
+ ['Models','What is the difference between bagging and boosting?','Bagging trains many models in parallel on random samples and lets them vote, which reduces variance (Bagged CART, Random Forest, Extra Trees). Boosting trains small models one after another, each focusing on the previous mistakes, which reduces bias (AdaBoost, Stochastic Gradient Boosting).'],
+ ['Models','What does class_weight="balanced" do?','It weights each class inversely to its frequency, so a cancellation counts roughly 70/30 more than a stay during training. The model stops leaning towards "stay": recall rose from 0.47 to 0.71 for the Random Forest. The cost is more false alarms (638 → 1,387).'],
+ ['Models','Grid search vs random search: why did random win?','Grid search tries every combination of a fixed list (16 here). Random search samples 12 combinations from ranges, so it reached settings the grid never had (19 columns per split, at least 4 bookings per leaf) and found F1 0.6543 vs 0.6412.'],
+ ['Models','Why not pick the most accurate model, Stochastic GB?','Its accuracy (0.7880) is highest, but it catches only half the cancellations (recall 0.5045). The tuned Random Forest has slightly lower accuracy (0.7742) but recall 0.7105, the best F1 and the best AUC.'],
+ ['Results','Could the tuned result be over-optimistic, since you tuned on the same folds?','That is a stated limitation. The check is the 43,269 unseen bookings: F1 0.6578 and AUC 0.8417 there, almost the same as cross-validation (0.6543 and 0.8370). So the estimate held.'],
+ ['Results','Your final accuracy 0.7766 equals SVM\'s. So what improved?','The match is a coincidence: they are different test sets (SVM on the 10,000-row folds, the final model on 43,269 unseen rows). What changed is which mistakes are made: SVM had recall 0.4480 on the sample, the final model 0.7135 on unseen data. It catches far more cancellations at the same overall accuracy, by trading some false alarms.'],
+ ['Results','What drives the prediction?','Feature importance of the final forest: LeadTime 0.218, ADR 0.125, TotalOfSpecialRequests 0.111, Country_PRT 0.095. This matches Project 1 and both selection methods. These are associations the model uses, not causes.'],
+ ['Results','When would you use the Logistic Regression instead?','When the hotel must explain each decision. Its weights are readable: Portugal +0.696, previous cancellations +0.582, lead time +0.543, special requests −0.625. It costs about 4 F1 points (0.6129 vs 0.6543).'],
+ ['Results','Why is AUC for LR the same before and after tuning?','class_weight shifts where the model draws the line between stay and cancel, but does not change how it ranks bookings, so the ROC curve is the same (0.791). The forest\'s AUC did rise (0.819 → 0.837), so its tuning improved the model itself.'],
+ ['Results','What are the limitations?','One city hotel in Portugal, 2015 to 2017; comparison on a 10,000-row sample; tuning and scoring on the same folds; about 2% of sample rows still share features with another row; the Non Refund pattern is unexplained.'],
+ ['Results','What would you do next?','Not done in the project, so present these as suggestions: confirm the Non Refund meaning with the hotel, test on later dates (train on earlier bookings, test on later ones), and choose the decision threshold from the real cost of a missed cancellation versus an overbooking.'],
+ ['Dataset','Why were Agent and Company not used?','They are identifiers with hundreds of codes, describing who booked rather than what was booked. NULL in them means "no agent / no company", which is information, not a missing value.']];
+let quiz=false;
+const drawQ=()=>{
+ const q=$('qsearch').value.trim().toLowerCase();
+ const rows=Q.filter(r=>!q||(r[1]+' '+r[2]+' '+r[0]).toLowerCase().includes(q));
+ $('qalist').innerHTML=rows.map(r=>`<details><summary>${r[1]}<span class="tag">${r[0]}</span></summary><div class="a">${quiz?'<p class="small mute">Say your answer out loud, then click below.</p><button class="btn reveal">Show answer</button><p class="ans" hidden>':'<p class="ans">'}${r[2]}</p></div></details>`).join('');
+ $('qcount').textContent=`${rows.length} of ${Q.length} questions`;
+};
+$('qsearch').addEventListener('input',drawQ);
+$('quiz').addEventListener('click',()=>{quiz=!quiz;$('quiz').setAttribute('aria-pressed',quiz);$('quiz').textContent='Quiz mode: '+(quiz?'on':'off');drawQ()});
+$('openall').addEventListener('click',()=>{const d=[...document.querySelectorAll('#qalist details')];const open=!d.every(x=>x.open);d.forEach(x=>x.open=open);$('openall').textContent=open?'Close all':'Open all'});
+$('qalist').addEventListener('click',e=>{if(e.target.classList.contains('reveal')){const a=e.target.nextElementSibling;a.hidden=false;e.target.remove()}});
+drawQ();
+addEventListener('claude:export',e=>e.detail.setRows('#qalist',Q.map(r=>({Topic:r[0],Question:r[1],Answer:r[2]}))));
+
+}
+</script>
+<div id="tip" role="dialog" aria-label="Term explanation" hidden></div>
+<script>
+/* Beginner glossary. s = where it comes from in the course. */
+const L5='Lab 5 (noisy data and binning)',L6='Lab 6 (feature selection and dimensionality reduction)',L7='Lab 7 (classification models and the comparison framework)',
+L8='Lab 8 (ensembles), as cited in your Project 2 notebook',L9='Lab 9 (pipelines and leakage), as cited in your Project 2 notebook',L10='Lab 10 (parameter tuning), as cited in your Project 2 notebook',
+KB='Kelleher, Mac Namee and D\u2019Arcy (2015), ch. 3 on data exploration and the data quality report, cited in your Project 1 report',
+L2='Lab 2 (descriptive statistics), as cited in your Project 1 notebook',BR='Brownlee (2016), Machine Learning Mastery with Python, cited in your Project 2 report',GEN='General background (not tied to a specific lab sheet)';
+const TERMS=[
+/* ---------- basics ---------- */
+{k:'dataset',t:'Dataset',a:['dataset','datasets'],s:GEN,d:'A table of data. Each row is one thing being recorded and each column is one fact about it, like a spreadsheet.',p:'Two datasets: H1 (resort hotel, 40,060 rows) and H2 (city hotel, 79,330 rows), each with 31 columns.',r:['row','feature']},
+{k:'row',t:'Row / record',a:['row','rows','record','records'],s:GEN,d:'One line of the table, describing one case. Also called a record, instance or observation.',p:'One row = one hotel booking.',r:['dataset','repeats']},
+{k:'feature',t:'Feature',a:['feature','features','attribute'],s:L6,d:'A column the model is allowed to use to make its guess, for example lead time or price. Also called an attribute, variable or input.',p:'Project 1 used 15 features; Project 2 used 20, which became 56 columns after encoding.',r:['target','numeric','categorical']},
+{k:'target',t:'Target',a:['target','IsCanceled'],s:L6,d:'The column we want to predict. The model learns from rows where the answer is known, then guesses it for new rows.',p:'IsCanceled: 1 = cancelled (no-shows count as cancelled), 0 = the guest checked out.',r:['classification','feature']},
+{k:'numeric',t:'Numeric (continuous) feature',a:['numeric','continuous'],s:KB,d:'A feature that is a number you can do maths on, like days or euros. The textbook calls these continuous features and summarises them with mean, median, quartiles and standard deviation.',p:'12 numeric features in Project 2, such as LeadTime, ADR and Adults.',r:['categorical','mean','median']},
+{k:'categorical',t:'Categorical feature',a:['categorical','category','categories'],s:KB,d:'A feature whose values are labels, not numbers, like a country code or a meal plan. Summarised by counting each label (mode, cardinality).',p:'8 categorical features in Project 2, such as Country, MarketSegment and DepositType.',r:['numeric','onehot','cardinality']},
+{k:'abt',t:'Analytics base table (ABT)',a:['ABT','analytics base table','analytical base table'],cs:false,s:KB,d:'The textbook\u2019s name for the clean table you actually analyse: one row per case, the chosen features, and the target. It is built from the raw data before exploring it.',p:'One ABT per hotel: 15 features plus IsCanceled.',r:['feature','target','dqr']},
+{k:'eda',t:'Exploratory data analysis (EDA)',a:['EDA','exploratory','exploration','explore'],s:KB,d:'Looking at the data with summaries and charts before modelling, to understand what is normal, what is odd and what is related to the target.',p:'Project 1 was the EDA: statistics, plots and the data quality report for both hotels.',r:['dqr','histogram','boxplot']},
+{k:'classification',t:'Classification',a:['classification','classifier','classifiers','classify'],s:L7,d:'A kind of prediction where the answer is a category. Binary classification has two answers, such as yes/no.',p:'Binary classification: will this booking be cancelled (1) or not (0)?',r:['model','target']},
+{k:'model',t:'Model',a:['model','models','algorithm','algorithms'],s:L7,d:'A set of rules learned from past data that turns a row\u2019s features into a prediction. Different algorithms (LR, trees, SVM...) learn different kinds of rules.',p:'15 models were compared, from simple baselines to tuned ensembles.',r:['training','classification']},
+{k:'training',t:'Training and testing',a:['training','trained','testing','tested'],s:L7,d:'Training = letting the model learn from rows where the answer is known. Testing = checking its guesses on different rows it has not seen, to get an honest score.',p:'Each model trained on 9,000 rows and was tested on 1,000, ten times. The final model was tested once on 43,269 unseen rows.',r:['cv','holdout','overfit']},
+{k:'prediction',t:'Prediction',a:['prediction','predictions','predict','predicted'],s:GEN,d:'The model\u2019s guess for a row. Many models first give a probability (e.g. 0.7 chance of cancelling) and then turn it into yes/no using a cut-off of 0.5.',p:'A booking is predicted as a cancellation when its probability is above 0.5.',r:['threshold','classification']},
+/* ---------- describing data ---------- */
+{k:'mean',t:'Mean',a:['mean','average','averages'],s:L2,d:'The ordinary average: add up the values and divide by how many there are. One huge value can pull it a lot.',p:'H2 mean lead time 109.74 days, but the median is 74, because a few very long lead times pull the mean up.',r:['median','skew']},
+{k:'median',t:'Median',a:['median','medians'],s:L2,d:'The middle value when you sort them. Half are below, half above. Unlike the mean, extreme values barely move it, so it is the better "typical value" for skewed data.',p:'Median lead time 57 days (H1) and 74 days (H2).',r:['mean','quartile','skew']},
+{k:'mode',t:'Mode',a:['mode','most common value'],s:KB,d:'The most frequent value. Used mainly for categorical features; the textbook\u2019s quality report also shows the second mode.',p:'Mode of Country is PRT (Portugal) in both hotels. The 4 missing child counts were filled with the mode, 0.',r:['categorical','cardinality']},
+{k:'std',t:'Standard deviation',a:['standard deviation','std','spread'],s:L2,d:'How spread out values are around the mean. Small = values close together; large = widely scattered.',p:'Fold-to-fold accuracy std was 0.007 to 0.016, so the model ranking was stable.',r:['mean','cv']},
+{k:'quartile',t:'Quartiles and IQR',a:['quartile','quartiles','Q1','Q3','interquartile range','IQR'],cs:false,s:KB,d:'Sort the values and cut them into four equal groups. Q1 is the 25% point, Q3 the 75% point. The IQR (Q3 \u2212 Q1) is the range of the middle half.',p:'H2 ADR: Q1 EUR 79.20, median EUR 99.90, Q3 EUR 126.00.',r:['iqrrule','boxplot','median']},
+{k:'skew',t:'Skewness',a:['skewness','skewed','skew','right-skewed'],s:L2,d:'How lopsided a distribution is. Right-skewed means most values are small with a long tail of big ones; then the mean sits above the median.',p:'Almost every numeric feature is right-skewed, e.g. lead time.',r:['kurtosis','median']},
+{k:'kurtosis',t:'Kurtosis',a:['kurtosis'],s:L2,d:'How heavy the tails of a distribution are. Very high kurtosis usually means a few extreme values.',p:'H2 ADR kurtosis 2,741.52, caused by the single EUR 5,400 booking.',r:['skew','outlier']},
+{k:'distribution',t:'Distribution',a:['distribution','distributions'],s:GEN,d:'The overall shape of how often each value occurs: where most values sit, how wide they spread and whether there are long tails.',p:'Charts like histograms and box plots show distributions.',r:['histogram','skew']},
+{k:'histogram',t:'Histogram',a:['histogram','histograms'],s:KB,d:'A bar chart of a numeric feature: values are grouped into ranges (bins) and each bar shows how many rows fall in that range.',p:'Used in Project 1 to show lead time, ADR and stay length.',r:['binning','distribution']},
+{k:'boxplot',t:'Box plot',a:['box plot','box plots','boxplot','boxplots','box-and-whisker','boxes'],s:L7,d:'A chart that shows the median (line), the middle half (box) and the normal range (whiskers). Dots beyond the whiskers are possible outliers. Lab 7 uses box plots to compare how stable each model is across folds.',p:'Project 1: lead time of cancelled vs non-cancelled bookings. Project 2: the 10 fold scores of each model.',r:['quartile','cv']},
+{k:'binning',t:'Binning',a:['binning','bands','band','bins'],s:L5,d:'Grouping a continuous number into ranges (bins). Lab 5 covers equal-width bins (same size range, pd.cut) and equal-depth bins (same number of rows, pd.qcut), and smoothing noise by replacing values with the bin mean, median or boundary.',p:'Lead time was cut into four bands with pd.cut (0\u20137, 8\u201330, 31\u201390, 91+ days) to compare cancellation rates.',r:['histogram','noise']},
+{k:'noise',t:'Noisy data',a:['noise','noisy'],s:L5,d:'Random errors or odd values mixed into real data. Lab 5 smooths noise with binning; Project 1 instead flagged suspicious values for review.',p:'Examples: a negative room rate and a EUR 5,400 rate.',r:['outlier','binning']},
+/* ---------- relationships ---------- */
+{k:'corr',t:'Correlation',a:['correlation','correlations','correlated'],s:KB,d:'A number from \u22121 to +1 for how strongly two numeric columns move together in a straight line. +1 = rise together, \u22121 = one rises as the other falls, 0 = no straight-line link. It does not prove cause.',p:'Lead time vs cancelling: 0.229 (H1), 0.309 (H2). Special requests: \u22120.101 and \u22120.294.',r:['cramer','causation']},
+{k:'chi2',t:'Chi-squared test',a:['chi-squared','chi squared','chi2','\u03c7\u00b2'],s:L6,d:'A test of whether two categorical variables are linked, by comparing the counts you see with the counts you would expect if there were no link. Lab 6 uses it (SelectKBest with chi2) to score features; it needs non-negative values.',p:'Used to test the six categorical features against cancelling, and to rank the 56 columns in Project 2.',r:['pvalue','cramer','selectkbest']},
+{k:'pvalue',t:'p-value and significance',a:['p-value','p-values','significant','significance','statistically significant'],s:L6,d:'The chance of seeing a link this strong if there were really no link. Below 0.05 is usually called "significant". With huge datasets almost everything is significant, so the size of the link matters more.',p:'Largest p-value was 1.53e-36, so all six categories were significant; Cram\u00e9r\u2019s V was used to compare strength.',r:['chi2','cramer']},
+{k:'cramer',t:'Cram\u00e9r\u2019s V',a:['Cram\u00e9r\'s V','Cram\u00e9r\u2019s V','Cramer\'s V','Cram\u00e9r'],s:GEN+'; built on the chi-squared test from '+L6,d:'Turns a chi-squared result into a 0 to 1 strength of link between two categories. 0 = no link, 1 = one fully decides the other. Lets you compare features with different numbers of labels.',p:'DepositType is strongest: 0.323 (H1), 0.518 (H2).',r:['chi2','corr']},
+{k:'causation',t:'Association is not causation',a:['associations','association','cause','causes'],s:GEN,d:'Two things happening together does not mean one causes the other. Something else may drive both.',p:'Long lead times go with cancelling, but the project does not claim lead time causes cancellations.',r:['corr']},
+/* ---------- data quality ---------- */
+{k:'dqr',t:'Data quality report and plan',a:['data quality report','data quality plan','quality report','quality plan','data quality'],s:KB,d:'The textbook\u2019s two tables summarising every feature (count, missing %, cardinality, quartiles or modes), followed by a plan (book Table 3.5) listing each issue, its evidence and how to handle it.',p:'Project 1 built both for H1 and H2 and compared them to choose a dataset.',r:['missing','cardinality','outlier']},
+{k:'missing',t:'Missing values',a:['missing values','missing value','missing','unresolved'],s:KB,d:'Cells with no usable value. You can drop the row, fill in a value (e.g. the mode), or keep it and report it. Watch out: "NULL" can mean "none", which is information, not missing.',p:'H1: 464 unknown countries (1.158%). H2: 0.035% of bookings have an unresolved field.',r:['dqr','mode']},
+{k:'cardinality',t:'Cardinality',a:['cardinality','irregular cardinality'],s:KB,d:'The number of different values in a column. It is "irregular" when one thing has several codes, or there are so many rare labels that each rests on a handful of rows.',p:'CN and CHN both mean China; H1 uses Undefined and SC for "no meal".',r:['categorical','dqr']},
+{k:'outlier',t:'Outlier',a:['outlier','outliers','extreme value','extreme values','implausible'],s:KB,d:'A value far from the rest. It may be a mistake or a real rare case, so it should be checked, not deleted automatically.',p:'The EUR 5,400 room rate, a negative rate, a 55-adult booking, bookings with no guests.',r:['iqrrule','noise']},
+{k:'iqrrule',t:'IQR rule',a:['IQR rule','fence','fences'],s:KB,d:'Flags a value as a possible outlier if it is below Q1 \u2212 1.5\u00d7IQR or above Q3 + 1.5\u00d7IQR. It is only a screening rule.',p:'It wrongly flags 21.6% of H1 Adults (because Q1 = Q3) and misses the negative rate, so plausibility checks were added.',r:['quartile','outlier']},
+{k:'repeats',t:'Repeated records (duplicates)',a:['repeated records','repeated record','repeats','repeated rows','duplicates','duplicate'],s:GEN,d:'Rows identical to an earlier row. Without a unique ID you cannot prove they are mistakes; they could be real identical bookings.',p:'32.67% of H2 rows repeat. Kept in Project 1, removed (25,902 rows) in Project 2 so a booking cannot be in training and its twin in testing.',r:['leakage','sensitivity']},
+{k:'sensitivity',t:'Sensitivity check',a:['sensitivity','scenario','scenarios'],s:GEN,d:'Re-running a result under different cleaning choices to see if the conclusion changes. If it holds every time, it is robust.',p:'Four scenarios; only removing repeats moved the cancellation rate much, and H2 stayed higher in all four.',r:['repeats']},
+{k:'cleaning',t:'Data cleaning',a:['cleaning','cleaned'],s:KB,d:'Fixing or removing problems in the data before modelling, following the data quality plan.',p:'79,330 \u2192 53,269 bookings: repeats, no-guest bookings, the EUR 5,400 rate and Undefined labels removed.',r:['dqr','repeats']},
+/* ---------- preparation ---------- */
+{k:'leakage',t:'Data leakage',a:['leakage','leaks','leak','leaking','leaky'],s:L9,d:'When the model is given information it would not really have at prediction time, often the answer itself in disguise. Scores look great in testing and fail in real use.',p:'Removed ReservationStatus, AssignedRoomType, RequiredCarParkingSpaces and BookingChanges, all known only after booking.',r:['pipeline','repeats']},
+{k:'onehot',t:'One-hot encoding',a:['one-hot','one-hot encoded','one-hot encoding','get_dummies','dummy','dummies','encoding','encoded','encode'],s:L7,d:'Models need numbers, so each label of a category becomes its own 0/1 column. "Country = PRT" becomes a column Country_PRT that is 1 for Portuguese guests and 0 otherwise. drop_first=True drops one label as the reference so columns don\u2019t repeat each other.',p:'8 categorical features became dummy columns, giving 56 columns in total.',r:['categorical','feature']},
+{k:'scaling',t:'Standardisation (scaling)',a:['standardise','standardised','standardisation','standardize','StandardScaler','scaling','scaled','scaler'],s:L7,d:'Rescaling each numeric column so it has mean 0 and standard deviation 1. Without it, a column measured in big units (euros) would dominate one in small units (number of babies) for distance-based models like KNN and SVM. Trees do not need it.',p:'Done inside each pipeline so it only learns from training folds.',r:['pipeline','knn','svm']},
+{k:'pipeline',t:'Pipeline',a:['pipeline','pipelines','FeatureUnion'],s:L9,d:'Chains steps (e.g. scaler then model) into one object, so every step is re-learned from the training folds only and nothing from the test fold leaks in. A FeatureUnion runs two feature steps side by side and joins their outputs.',p:'Every scaled model used a pipeline; a PCA + SelectKBest pipeline was also tested and scored lower.',r:['leakage','scaling']},
+{k:'fs',t:'Feature selection',a:['feature selection','selection'],s:L6,d:'Choosing which columns to give the model. Filter methods (chi-squared) score each column alone; wrapper methods (RFE) test subsets with a model; tree importance scores columns by how much they help trees.',p:'Chi-squared and Extra Trees both ranked LeadTime 1st and ADR 2nd; all 56 columns were kept.',r:['chi2','selectkbest','importance','rfe']},
+{k:'selectkbest',t:'SelectKBest',a:['SelectKBest'],cs:true,s:L6,d:'A scikit-learn tool that keeps the k columns with the best score from a test such as chi-squared (a filter method).',p:'Used for chi-squared scores, and inside the Lab 9 pipeline to keep 20 columns.',r:['chi2','fs']},
+{k:'rfe',t:'Recursive feature elimination (RFE)',a:['RFE'],cs:true,s:L6,d:'A wrapper method: fit a model, drop the weakest column, repeat until the wanted number is left.',p:'Covered in Lab 6; not used in the final project notebook.',r:['fs']},
+{k:'pca',t:'Principal component analysis (PCA)',a:['PCA','principal component','principal components'],cs:false,s:L6,d:'Combines many columns into a few new ones (components) that keep as much of the variation as possible. The trade-off from Lab 6: fewer columns, but the new columns are hard to explain.',p:'A pipeline with 10 PCA components + 20 selected columns scored F1 0.4898, worse than all 56 columns (0.5159).',r:['fs','interpret']},
+{k:'importance',t:'Feature importance',a:['feature importance','importance','importances','Gini importance'],s:L6,d:'A score for how much each column helped a tree-based model. Lab 6 gets it from Extra Trees: the total drop in Gini impurity a column produces across all trees. It shows what the model uses, not what causes the outcome.',p:'Final model: LeadTime 0.218, ADR 0.125, special requests 0.111, Country_PRT 0.095.',r:['gini','et','causation']},
+/* ---------- evaluation ---------- */
+{k:'sample',t:'Sample',a:['sample','sampled'],s:GEN,d:'A subset of rows taken from a bigger dataset.',p:'10,000 bookings were sampled to compare models; the other 43,269 were kept for the final test.',r:['stratified','holdout']},
+{k:'stratified',t:'Stratified',a:['stratified','stratify'],s:L7,d:'Splitting data so each part keeps the same share of each class.',p:'Every part has 30.09% cancellations.',r:['cv','sample']},
+{k:'cv',t:'Cross-validation (k-fold)',a:['cross-validation','cross validation','10-fold','k-fold','StratifiedKFold','KFold'],s:L7,d:'Cut the data into k equal parts (folds). Train on k\u22121 folds, test on the last, and repeat so each fold is the test once. Averaging the k scores is more reliable than one split. Lab 7 requires the exact same folds for every model.',p:'10 folds of 1,000 bookings, the same folds for all 15 models.',r:['fold','seed','training']},
+{k:'fold',t:'Fold',a:['fold','folds'],s:L7,d:'One of the equal parts in cross-validation.',p:'10 folds of 1,000 bookings each.',r:['cv']},
+{k:'seed',t:'Random seed (random_state)',a:['random_state','seed','SEED'],s:L7,d:'A fixed number that makes "random" steps repeat exactly. Lab 7 fixes random_state=7 so every algorithm gets identical splits and results can be reproduced.',p:'random_state = 7 throughout.',r:['cv']},
+{k:'holdout',t:'Hold-out (unseen) test set',a:['unseen','locked away','hold-out','held out','holdout'],s:GEN,d:'Rows kept completely apart and used once at the very end, to check the final model on data it has never seen.',p:'43,269 bookings, never used for training or tuning.',r:['overfit','training']},
+{k:'overfit',t:'Overfitting',a:['overfitting','overfits','overfit','memorises','memorise'],s:GEN,d:'When a model learns the training rows too closely, including their noise, so it does worse on new rows. Like memorising answers instead of learning the method.',p:'The unlimited tree (depth 44, 2,076 leaves) overfit; limiting depth to 8 fixed much of it.',r:['depth','earlystop']},
+{k:'baseline',t:'Baseline to beat',a:['baseline','baselines','bar to beat'],s:L7,d:'A simple reference score any useful model must beat. "Baseline models" also means the plain, untuned starting models.',p:'Always guessing "not cancelled" scores 69.91% accuracy but catches no cancellations. The six Lab 7 models were the baselines.',r:['accuracy','imbalance']},
+{k:'imbalance',t:'Class imbalance',a:['imbalance','imbalanced','70% stays'],s:GEN,d:'When one answer is much more common than the other. Models then tend to favour the common answer because that maximises accuracy.',p:'About 70% stays vs 30% cancellations after cleaning.',r:['baseline','classweight']},
+{k:'cm',t:'Confusion matrix',a:['confusion matrix','confusion matrices'],s:L7,d:'A 2\u00d72 table of right and wrong guesses: correct stays (TN), false alarms (FP), missed cancellations (FN) and caught cancellations (TP).',p:'Final model on unseen data: 24,312 TN, 5,936 FP, 3,730 FN, 9,291 TP.',r:['tp','precision','recall']},
+{k:'tp',t:'TP, TN, FP, FN',a:['false negative','false negatives','false positive','false positives','false alarm','false alarms','true positive','true negative','FN','FP','TP','TN'],cs:true,s:L7,d:'TP: said cancel, did cancel. TN: said stay, did stay. FP (false alarm): said cancel, but stayed. FN (missed): said stay, but cancelled.',p:'FN means an empty room and lost revenue; FP means the hotel may overbook and turn a guest away.',r:['cm']},
+{k:'accuracy',t:'Accuracy',a:['accuracy','accurate'],s:L7,d:'Share of all guesses that are right. Misleading when one class dominates: guessing the common answer every time already scores high.',p:'Lab 7 ranks by accuracy; this project showed why that is not enough here (69.91% for doing nothing).',r:['precision','recall','f1']},
+{k:'precision',t:'Precision',a:['precision'],s:BR,d:'Of the bookings the model flagged as "will cancel", how many really cancelled. High precision = few false alarms.',p:'Final model: 0.6102, so about 6 in 10 flags are right.',r:['recall','f1','tp']},
+{k:'recall',t:'Recall',a:['recall'],s:BR,d:'Of the bookings that really cancelled, how many the model caught. High recall = few missed cancellations.',p:'Final model: 0.7135, i.e. 9,291 of 13,021 caught.',r:['precision','f1']},
+{k:'f1',t:'F1 score',a:['F1','F1-score','F1 score'],cs:true,s:BR,d:'One number that balances precision and recall (their harmonic mean). It is only high when both are high, so a model can\u2019t win by flagging everything or nothing.',p:'Used to choose and tune models. Best: 0.6543 in cross-validation, 0.6578 on unseen data.',r:['precision','recall']},
+{k:'macro',t:'Macro average',a:['macro average','macro F1'],s:L7,d:'The plain average of a score over both classes, so the smaller class counts as much as the bigger one.',p:'SVM had the best macro F1 of the baselines (0.6993).',r:['f1']},
+{k:'roc',t:'ROC curve and AUC',a:['ROC AUC','ROC curve','ROC curves','ROC','AUC'],cs:true,s:BR,d:'The ROC curve plots catches (recall) against false alarms at every possible cut-off. AUC is the area under it: the chance the model ranks a random cancellation above a random stay. 0.5 = guessing, 1 = perfect.',p:'Best AUC 0.8370 (cross-validation), 0.8417 on unseen data.',r:['threshold','recall']},
+{k:'threshold',t:'Threshold (cut-off)',a:['threshold','cut-off'],s:GEN,d:'The probability above which a guess becomes "yes". Moving it trades catches for false alarms.',p:'The default 0.5 was used; class weights shifted the decision instead.',r:['roc','classweight']},
+/* ---------- models ---------- */
+{k:'lr',t:'Logistic Regression (LR)',a:['Logistic Regression','LR'],cs:true,s:L7,d:'Gives each feature a weight, adds them up and turns the total into a probability with an S-shaped curve. Simple and easy to explain.',p:'Baseline F1 0.5159; tuned version 0.6129 and the recommended "explainable" fallback.',r:['coef','regularisation']},
+{k:'lda',t:'Linear Discriminant Analysis (LDA)',a:['Linear Discriminant Analysis','LDA'],cs:true,s:L7,d:'Finds the straight-line combination of features that best separates the two classes.',p:'Missed the most cancellations (1,808).',r:['lr']},
+{k:'knn',t:'K-Nearest Neighbours (KNN)',a:['K-Nearest Neighbours','KNN'],cs:true,s:L7,d:'Looks up the k most similar past rows (default 5) and copies their majority answer. Similarity is a distance, so features must be scaled.',p:'Lowest F1 of the 15 (0.4742).',r:['scaling']},
+{k:'cart',t:'Decision tree (CART)',a:['decision tree','CART','tree','trees'],cs:false,s:L7,d:'A flowchart of yes/no questions about the features ("lead time \u2264 9.5 days?"), ending in a prediction. CART is the standard way to grow one. Easy to read, but grows too deep if not limited.',p:'Unlimited: depth 44, 2,076 leaves, AUC 0.6753. Depth 8: AUC 0.7981.',r:['gini','depth','overfit']},
+{k:'gini',t:'Gini impurity',a:['Gini'],cs:true,s:L6,d:'How mixed a group is: 0 = everyone has the same outcome, 0.5 = a 50/50 mix. A tree picks the question that lowers it most.',p:'The tree\u2019s first question (lead time \u2264 9.5) gave the biggest drop.',r:['cart','importance']},
+{k:'depth',t:'Tree depth and leaves',a:['depth','max_depth','leaves','leaf','min_samples_leaf'],s:GEN,d:'Depth = how many questions in a row the tree may ask. Leaves = the end boxes that give a prediction. More depth fits training data more closely and risks overfitting.',p:'max_depth 8 gave 128 leaves and the best AUC for a single tree.',r:['cart','overfit']},
+{k:'nb',t:'Naive Bayes (NB)',a:['Naive Bayes','NB','GaussianNB'],cs:true,s:L7,d:'Uses probability rules and assumes every feature is independent of the others ("naive"). Fast, but the assumption is often wrong.',p:'Caught 82% of cancellations but raised 3,650 false alarms; accuracy 0.5801, below the 69.91% bar.',r:['recall']},
+{k:'svm',t:'Support Vector Machine (SVM)',a:['Support Vector Machine','SVM','SVC'],cs:true,s:L7,d:'Draws the boundary between classes with the widest possible gap; with a kernel the boundary can curve. Slow on big data and needs scaling.',p:'Best baseline on accuracy (0.7766) and AUC (0.8067), but missed 1,661 of 3,009 cancellations.',r:['scaling']},
+{k:'mlp',t:'Neural network (MLP)',a:['neural network','MLP','multilayer perceptron','MLPClassifier','network'],cs:false,s:GEN,d:'Layers of small units (neurons). Each takes a weighted sum of the previous layer and passes it through an activation function. Training adjusts the weights to reduce errors.',p:'56 inputs \u2192 32 \u2192 16 \u2192 1 output, 2,369 weights, F1 0.5673.',r:['neuron','epoch','earlystop']},
+{k:'neuron',t:'Neuron, layer, ReLU, sigmoid',a:['neuron','neurons','hidden layer','hidden layers','ReLU','sigmoid','activation'],s:GEN,d:'A neuron adds up weighted inputs. ReLU passes positive totals and turns negatives into 0. Sigmoid squashes any number into 0 to 1, so the output can be read as a probability.',p:'Hidden layers use ReLU; the single output uses sigmoid.',r:['mlp','weights']},
+{k:'weights',t:'Weights',a:['weights'],s:GEN,d:'The numbers a model learns. In a neural network they set how strongly each input affects each neuron.',p:'The network has 2,369 weights and biases.',r:['mlp','coef']},
+{k:'epoch',t:'Epoch',a:['epoch','epochs'],s:GEN,d:'One full pass of training over all training rows.',p:'Best validation score at epoch 9; stopped at epoch 20.',r:['earlystop']},
+{k:'adam',t:'Adam and learning rate',a:['Adam','learning rate','learning_rate_init'],cs:true,s:GEN,d:'Adam is a common method for adjusting weights during training. The learning rate is how big each adjustment step is.',p:'Adam with learning rate 0.001.',r:['mlp']},
+{k:'regularisation',t:'Penalty (regularisation)',a:['L2 penalty','penalty','C = 0.0803'],s:GEN,d:'A brake that stops a model relying too heavily on any feature, which reduces overfitting. In LR a smaller C means a stronger brake.',p:'Tuned LR used C = 0.0803 (stronger than the default 1.0); the network used L2 alpha 0.0001.',r:['overfit','lr']},
+{k:'earlystop',t:'Early stopping',a:['early stopping','early_stopping'],s:GEN,d:'Holds back some training rows and stops training once the score on them stops improving, then keeps the best weights. Prevents overfitting.',p:'10% held back; stopped after 10 epochs without improvement.',r:['epoch','overfit']},
+{k:'ensemble',t:'Ensemble',a:['ensemble','ensembles'],s:L8,d:'Combining many models so their mistakes cancel out. Two families: bagging and boosting.',p:'Five ensembles were built; all beat a single tree.',r:['bagging','boosting']},
+{k:'bagging',t:'Bagging and bootstrap',a:['bagging','bagged','Bagged CART','bootstrap'],s:L8,d:'Train many models in parallel, each on a bootstrap sample (rows drawn at random with replacement), then let them vote. Reduces the wobbliness of single trees.',p:'Bagged CART: 100 trees; F1 0.5470 \u2192 0.6014 and false alarms 1,425 \u2192 853.',r:['rf','et','ensemble']},
+{k:'rf',t:'Random Forest',a:['Random Forest','RF','forest','RandomForestClassifier'],cs:true,s:L8,d:'Bagging with an extra twist: at each split a tree may only look at a few random columns, so the trees differ more and vote better.',p:'The winner after tuning: F1 0.6578 and AUC 0.8417 on unseen data.',r:['bagging','tuning']},
+{k:'et',t:'Extra Trees',a:['Extra Trees','ExtraTreesClassifier'],cs:true,s:L6+' and '+L8,d:'Like a Random Forest but split points are also chosen at random ("extremely randomized"). Lab 6 also uses it to score feature importance.',p:'F1 0.5721; also used for feature selection evidence.',r:['rf','importance']},
+{k:'boosting',t:'Boosting',a:['boosting','boosted'],s:L8,d:'Train small models one after another, each focusing on the rows the previous ones got wrong, then combine them.',p:'AdaBoost and Stochastic Gradient Boosting.',r:['ada','gb','ensemble']},
+{k:'ada',t:'AdaBoost and stumps',a:['AdaBoost','stump','stumps'],cs:false,s:L8,d:'Boosting with very small trees called stumps (one question each). Rows that were misclassified get more weight in the next round.',p:'30 stumps; weakest ensemble (F1 0.5341), too simple for 56 columns.',r:['boosting']},
+{k:'gb',t:'Stochastic Gradient Boosting',a:['Stochastic GB','Gradient Boosting','GradientBoostingClassifier','stochastic gradient boosting'],cs:false,s:L8,d:'Boosting where each new tree fixes the remaining errors of the ones before; "stochastic" means each tree sees a random part of the rows.',p:'100 trees on random 80% of rows; most accurate of all (0.7880) but recall only 0.5045.',r:['boosting']},
+{k:'hyper',t:'Hyperparameter',a:['hyperparameter','hyperparameters','parameters'],s:L10,d:'A setting chosen before training (number of trees, depth, class weights), as opposed to weights the model learns itself.',p:'Tuned: n_estimators, max_features, max_depth, min_samples_leaf, class_weight, C.',r:['tuning']},
+{k:'tuning',t:'Tuning',a:['tuning','tuned','tune'],s:L10,d:'Trying different hyperparameter settings and keeping the one with the best cross-validation score.',p:'Tuned for F1; the three tuned models took the top three places.',r:['grid','random','hyper']},
+{k:'grid',t:'Grid search',a:['grid search','GridSearchCV','grid'],s:L10,d:'Tries every combination from a fixed list of settings.',p:'16 combinations \u00d7 10 folds; best F1 0.6412.',r:['random','tuning']},
+{k:'random',t:'Random search',a:['random search','RandomizedSearchCV'],s:L10,d:'Tries a set number of random combinations drawn from ranges. Covers more ground for the same effort.',p:'12 draws; best F1 0.6543, beating the grid.',r:['grid','tuning']},
+{k:'classweight',t:'class_weight = "balanced"',a:['class_weight','balanced','class weights','class-weighted'],s:L10,d:'Makes mistakes on the rarer class count more during training (here roughly 70/30), so the model stops simply favouring the common answer.',p:'The setting that mattered most: recall rose from about 0.47 to 0.71; false alarms rose from 638 to 1,387.',r:['imbalance','recall']},
+{k:'coef',t:'Coefficient',a:['coefficient','coefficients'],s:GEN,d:'The weight Logistic Regression gives a feature. Positive = raises the chance of cancelling, negative = lowers it; bigger = stronger (on scaled data).',p:'Country_PRT +0.696, special requests \u22120.625.',r:['lr','interpret']},
+{k:'interpret',t:'Interpretability',a:['interpretability','explainable'],s:L6,d:'How easily a person can understand why a model gave its answer. Often traded against accuracy (Lab 6 raises this trade-off for PCA).',p:'Tuned LR is fully explainable but ~4 F1 points below the tuned forest.',r:['coef','lr']},
+/* ---------- hotel domain ---------- */
+{k:'adr',t:'ADR',a:['ADR'],cs:true,s:'Hotel term from the dataset',d:'Average daily rate: the price paid per night for the booking, in euros.',p:'H2 median EUR 99.90; one booking at EUR 5,400 was removed.',r:['outlier']},
+{k:'lead',t:'Lead time',a:['lead time','LeadTime','lead-time'],s:'Hotel term from the dataset',d:'Number of days between making the booking and the arrival date.',p:'The strongest predictor: longer lead time, more cancellations.',r:['binning','importance']},
+{k:'deposit',t:'Deposit type / Non Refund',a:['Non Refund','DepositType','No Deposit','deposit'],s:'Hotel term from the dataset',d:'Whether the guest paid a deposit: No Deposit, Non Refund (paid in full, not refundable) or Refundable.',p:'Non Refund bookings cancelled 99.81% at H2, which contradicts the label, so it is a validity warning.',r:['cramer']},
+{k:'segment',t:'Market segment and TA/TO',a:['MarketSegment','market segment','Online TA','Offline TA/TO','TA/TO','Groups'],cs:true,s:'Hotel term from the dataset',d:'How the booking reached the hotel. TA = travel agent, TO = tour operator; Online TA means sites like booking platforms. Groups are block bookings.',p:'Groups cancel the most (68.86% at H2). Online TA is a top feature for the tree.',r:['categorical']},
+{k:'resstatus',t:'ReservationStatus and no-show',a:['ReservationStatus','No-Show','no-show','no-shows','Check-Out'],s:'Hotel term from the dataset',d:'The booking\u2019s final outcome: Canceled, No-Show (did not turn up) or Check-Out (stayed and left). A no-show counts as a cancellation.',p:'Removed from features because it is the answer itself.',r:['leakage','target']},
+{k:'agent',t:'Agent, Company and NULL',a:['NULL','Agent','Company'],cs:true,s:'Hotel term from the dataset',d:'IDs of the travel agent or company that made the booking. NULL means there was none, which is information, not a missing value.',p:'Not used as features: hundreds of codes, and they describe who booked rather than what was booked.',r:['missing']}
+];
+
+{
+const byK=Object.fromEntries(TERMS.map(t=>[t.k,t]));
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const amap=new Map();
+TERMS.forEach(t=>t.a.forEach(a=>{const l=a.toLowerCase();if(!amap.has(l))amap.set(l,[]);amap.get(l).push({t,a})}));
+const al=[...amap.keys()].sort((x,y)=>y.length-x.length).map(a=>a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+const re=new RegExp('(?<![A-Za-z0-9_])('+al.join('|')+')(?![A-Za-z0-9_])','gi');
+const SKIP='script,style,nav,button,select,option,summary,.term,.tag,h1,#tip,#terms,input,textarea,.flow,.seg,.legend';
+const scopeOf=n=>n.closest('.card,details,.slide,.note,.node,.m,section,header,footer')||document.body;
+const pick=m=>{const c=amap.get(m.toLowerCase())||[];const h=c.find(x=>!x.t.cs||x.a===m);return h&&h.t};
+let busy=false;
+const annotate=()=>{
+ busy=true;
+ const seen=new Map();
+ document.querySelectorAll('.term[data-k]').forEach(e=>{const sc=scopeOf(e.parentElement);if(!seen.has(sc))seen.set(sc,new Set());seen.get(sc).add(e.dataset.k)});
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||!n.nodeValue.trim()||p.closest(SKIP)||p.closest('[hidden]'))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT}});
+ const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+ for(const n of nodes){
+  const sc=scopeOf(n.parentElement);if(!seen.has(sc))seen.set(sc,new Set());const got=seen.get(sc);
+  const txt=n.nodeValue;re.lastIndex=0;let m,last=0,frag=null;
+  while((m=re.exec(txt))){
+   const t=pick(m[1]);if(!t||got.has(t.k))continue;
+   got.add(t.k);frag=frag||document.createDocumentFragment();
+   frag.append(txt.slice(last,m.index));
+   const b=document.createElement('button');b.type='button';b.className='term';b.dataset.k=t.k;b.textContent=m[1];b.setAttribute('aria-label',m[1]+': explain');
+   frag.append(b);last=m.index+m[1].length;
+  }
+  if(frag){frag.append(txt.slice(last));n.replaceWith(frag)}
+ }
+ busy=false;
+};
+const tip=document.getElementById('tip');let opener=null;
+const show=(k,from)=>{const t=byK[k];if(!t)return;opener=from||opener;
+ tip.innerHTML=`<button id="tipx" aria-label="Close">×</button><h4>${esc(t.t)}</h4><p class="src">From: ${esc(t.s)}</p><p class="lbl">In plain words</p><p>${esc(t.d)}</p><p class="lbl">In this project</p><p>${esc(t.p)}</p>${t.r.length?`<p class="lbl">Related</p><div class="rel">${t.r.filter(r=>byK[r]).map(r=>`<button data-k="${r}">${esc(byK[r].t)}</button>`).join('')}</div>`:''}`;
+ tip.hidden=false;tip.querySelector('#tipx').focus();};
+const hide=()=>{tip.hidden=true;if(opener&&document.contains(opener))opener.focus();opener=null};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('.term[data-k]');if(b){e.preventDefault();e.stopPropagation();show(b.dataset.k,b);return}
+ if(e.target.closest('#tipx')){hide();return}
+ const r=e.target.closest('#tip .rel button');if(r){show(r.dataset.k);return}
+ const c=e.target.closest('#tlist .rel button');if(c){const el=document.getElementById('t-'+c.dataset.k);if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}return}
+ if(!tip.hidden&&!e.target.closest('#tip'))hide();
+},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tip.hidden)hide()});
+/* full list */
+const sorted=[...TERMS].sort((a,b)=>a.t.localeCompare(b.t));
+const drawT=()=>{const q=document.getElementById('tsearch').value.trim().toLowerCase();
+ const rows=sorted.filter(t=>!q||(t.t+' '+t.a.join(' ')+' '+t.d+' '+t.p).toLowerCase().includes(q));
+ document.getElementById('tlist').innerHTML=rows.map(t=>`<div class="card" id="t-${t.k}"><h4>${esc(t.t)}</h4><p class="src">From: ${esc(t.s)}</p><p>${esc(t.d)}</p><p class="lbl">In this project</p><p>${esc(t.p)}</p>${t.r.length?`<div class="rel">${t.r.filter(r=>byK[r]).map(r=>`<button data-k="${r}">${esc(byK[r].t)}</button>`).join('')}</div>`:''}</div>`).join('');
+ document.getElementById('tcount').textContent=`${rows.length} of ${TERMS.length} terms`;};
+document.getElementById('tsearch').addEventListener('input',drawT);drawT();
+addEventListener('claude:export',e=>e.detail.setRows('#tlist',sorted.map(t=>({Term:t.t,Meaning:t.d,'In this project':t.p,Source:t.s}))));
+annotate();
+let tm=0;const mo=new MutationObserver(()=>{if(busy)return;clearTimeout(tm);tm=setTimeout(annotate,60)});
+mo.observe(document.body,{childList:true,subtree:true});
+}
+</script>
+</body>
+</html>
