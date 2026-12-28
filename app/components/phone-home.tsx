@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
+import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  APP_ICON_MAP,
   IconAbout,
   IconExperience,
   IconVentures,
@@ -13,7 +15,7 @@ import {
   IconFinder,
 } from "./app-icons";
 import type { AppId } from "./apps";
-import { hero, TINT_HIGHLIGHT_CLASS } from "../content/site";
+import { desktopShortcuts, type DesktopShortcut, hero, TINT_HIGHLIGHT_CLASS } from "../content/site";
 import { SpeakerToggle } from "./menu-bar";
 import { useSfx } from "./sfx";
 
@@ -33,13 +35,46 @@ const APPS: Array<{ id: AppId; label: string; Icon: React.FC<{ size?: number }> 
 export function PhoneHome({ onOpen }: { onOpen: (id: AppId) => void }) {
   const reduce = useReducedMotion();
   const sfx = useSfx();
+  const router = useRouter();
   const openApp = (id: AppId) => {
     sfx.play("click");
     onOpen(id);
   };
 
+  /* Scroll-aware swipe hint: hide after user scrolls at least one grid-row's
+     worth — they've clearly discovered the second page by then. */
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrolledPastHint, setScrolledPastHint] = useState(false);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => setScrolledPastHint(el.scrollTop > 60);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollToFolders = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.clientHeight, behavior: reduce ? "auto" : "smooth" });
+  };
+
+  const handleShortcut = ({ target, href }: DesktopShortcut) => {
+    sfx.play("click");
+    if (href) {
+      router.push(href);
+      return;
+    }
+    if (target === "resume") return;
+    onOpen(target as AppId);
+  };
+
   return (
-    <div className="md:hidden absolute inset-0 z-20 flex flex-col pointer-events-none">
+    <div
+      ref={scrollRef}
+      className="md:hidden absolute inset-0 z-20 overflow-y-auto overscroll-contain snap-y snap-mandatory pointer-events-auto"
+    >
+      <section className="relative min-h-dvh flex flex-col snap-start">
       <PhoneStatusBar />
 
       {/* Polaroid portrait */}
@@ -162,10 +197,110 @@ export function PhoneHome({ onOpen }: { onOpen: (id: AppId) => void }) {
       {/* Fills remaining height */}
       <div className="flex-1" aria-hidden />
 
+      {/* "Swipe down for folders" hint — fades out once the user has scrolled */}
+      <motion.button
+        type="button"
+        onClick={scrollToFolders}
+        initial={reduce ? false : { opacity: 0, y: 4 }}
+        animate={{
+          opacity: scrolledPastHint ? 0 : 1,
+          y: reduce ? 0 : scrolledPastHint ? 0 : [0, 6, 0],
+        }}
+        transition={
+          reduce
+            ? { duration: 0 }
+            : {
+                opacity: { duration: 0.35, delay: scrolledPastHint ? 0 : 0.4 },
+                y: {
+                  duration: 1.6,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                  delay: 1,
+                },
+              }
+        }
+        aria-label="Swipe down to see folders"
+        className="pointer-events-auto mb-2 self-center flex items-center gap-1.5 rounded-full border border-ink/25 bg-white/85 backdrop-blur-sm px-3 py-1.5 font-sans text-[11.5px] font-medium text-ink/75 shadow-[0_2px_0_-1px_rgba(26,37,64,0.6)]"
+      >
+        <span>swipe down for folders</span>
+        <span aria-hidden>↓</span>
+      </motion.button>
+
       {/* Home indicator */}
-      <div className="pb-2 pt-3 flex justify-center pointer-events-none">
+      <div className="pb-2 pt-1 flex justify-center pointer-events-none">
         <div className="w-32 h-1 rounded-full bg-ink/70 dark:bg-white/70" aria-hidden />
       </div>
+      </section>
+
+      {/* ── Second page: folders ── */}
+      <section
+        className="relative min-h-dvh flex flex-col snap-start px-6 pt-6 pb-10"
+        aria-label="Folders"
+      >
+        <header className="pointer-events-auto text-center pt-2">
+          <p className="font-display text-[11px] font-semibold tracking-[0.22em] text-ink/55 uppercase">
+            on the desktop
+          </p>
+          <h2 className="font-wordmark font-semibold text-[1.9rem] leading-tight text-ink dark:text-white mt-1">
+            folders
+          </h2>
+          <p className="font-display text-[13px] text-ink/70 dark:text-white/70 mt-1.5 max-w-xs mx-auto">
+            the odds and ends scattered on my desktop. tap to open them here too.
+          </p>
+        </header>
+
+        <ul
+          className="pointer-events-auto mt-6 grid grid-cols-3 gap-y-5 gap-x-2 list-none m-0 p-0"
+          aria-label="Desktop folders"
+        >
+          {desktopShortcuts.map((s, i) => (
+            <motion.li
+              key={s.label}
+              initial={reduce ? false : { opacity: 0, y: 8 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ root: scrollRef, once: true, amount: 0.4 }}
+              transition={reduce ? { duration: 0 } : { delay: i * 0.05, duration: 0.35, ease: "easeOut" }}
+              className="flex justify-center"
+            >
+              <motion.button
+                type="button"
+                onClick={() => handleShortcut(s)}
+                whileHover={reduce ? {} : { y: -4, scale: 1.06, rotate: i % 2 === 0 ? -3 : 3 }}
+                whileTap={reduce ? {} : { scale: 0.9, rotate: -4 }}
+                transition={{ type: "spring", stiffness: 420, damping: 18 }}
+                className="flex flex-col items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/60 rounded-xl p-1"
+                aria-label={`Open ${s.label}`}
+              >
+                {s.appIcon ? (
+                  (() => {
+                    const Icon = APP_ICON_MAP[s.appIcon];
+                    return (
+                      <span className="drop-shadow-sm" aria-hidden>
+                        <Icon size={54} />
+                      </span>
+                    );
+                  })()
+                ) : (
+                  <span className="text-[44px] leading-none drop-shadow-sm" aria-hidden>
+                    {s.emoji}
+                  </span>
+                )}
+                <span className="font-sans text-[11.5px] font-medium text-ink bg-white/80 backdrop-blur-sm rounded px-1.5 py-0.5 border border-ink/15">
+                  {s.label}
+                </span>
+              </motion.button>
+            </motion.li>
+          ))}
+        </ul>
+
+        <div className="flex-1" aria-hidden />
+
+        <div className="pointer-events-auto text-center pb-4">
+          <p className="font-display text-[11.5px] text-ink/50 dark:text-white/55 italic">
+            swipe back up for apps ↑
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

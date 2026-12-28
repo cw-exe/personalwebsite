@@ -119,6 +119,64 @@ export function IconFinder({ size }: IconProps) {
   );
 }
 
+/* TellMeSmtg — chat bubble with a tiny ghost */
+export function IconTellMeSmtg({ size }: IconProps) {
+  return (
+    <Tile bg="#C8B3FF" size={size}>
+      {/* speech bubble body */}
+      <path
+        d="M14 16h32a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H32l-8 8v-8h-10a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4Z"
+        fill="#FFF"
+        stroke={NAVY}
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      {/* little ghost inside */}
+      <path
+        d="M24 24q0-6 6-6t6 6v10q-1.5-2-3 0q-1.5 2-3 0q-1.5-2-3 0q-1.5 2-3 0Z"
+        fill="#C8B3FF"
+        stroke={NAVY}
+        strokeWidth="2.6"
+        strokeLinejoin="round"
+      />
+      <circle cx="27.5" cy="25.5" r="1.3" fill={NAVY} />
+      <circle cx="32.5" cy="25.5" r="1.3" fill={NAVY} />
+      {/* sparkle */}
+      <path
+        d="M42 20v3M40.5 21.5h3"
+        stroke={NAVY}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </Tile>
+  );
+}
+
+/* 21st Birthday Party — pixel party guest at the mamak */
+export function IconBirthdayParty({ size }: IconProps) {
+  return (
+    <Tile bg="#8459A0" size={size}>
+      <g shapeRendering="crispEdges">
+        <rect x="6" y="42" width="48" height="12" fill="#E39299" />
+        {/* party hat */}
+        <path d="M28 8h4v4h2v4h2v4h2v4H22v-4h2v-4h2v-4h2Z" fill={NAVY} />
+        <path d="M28 12h4v4h2v4h2v2H24v-2h2v-4h2Z" fill="#FFDF80" />
+        <rect x="26" y="16" width="8" height="2" fill="#FF7B6B" />
+        {/* head */}
+        <path d="M20 22h20v2h4v4h2v14h-2v4h-4v2H20v-2h-4v-4h-2V28h2v-4h4Z" fill={NAVY} />
+        <path d="M20 26h20v2h2v12h-2v4H20v-4h-2V28h2Z" fill="#FFE3D0" />
+        <path d="M18 26h24v6h-4v-2h-4v2h-4v-2h-4v2h-4v2h-4Z" fill="#5B4288" />
+        <rect x="22" y="34" width="4" height="6" fill={NAVY} />
+        <rect x="34" y="34" width="4" height="6" fill={NAVY} />
+        <rect x="22" y="34" width="2" height="2" fill="#FFF" />
+        <rect x="34" y="34" width="2" height="2" fill="#FFF" />
+        <rect x="28" y="40" width="4" height="2" fill="#C8705F" />
+        <rect x="20" y="48" width="20" height="6" fill="#78AAFF" />
+      </g>
+    </Tile>
+  );
+}
+
 /* Trash — for flavor */
 export function IconTrash({ size }: IconProps) {
   return (
@@ -137,6 +195,8 @@ export const APP_ICON_MAP = {
   writing: IconWriting,
   contact: IconContact,
   finder: IconFinder,
+  tellmesmtg: IconTellMeSmtg,
+  birthdayparty: IconBirthdayParty,
   trash: IconTrash,
 } as const;
 

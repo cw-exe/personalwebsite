@@ -35,11 +35,27 @@ export const hero = {
 };
 
 /* ── Desktop shortcut icons (scattered on the wallpaper) ─────── */
-export const desktopShortcuts = [
-  { target: "about",   label: "readme.txt",  emoji: "📄", x: "5%", y: "18%", rotate: -4 },
-  { target: "resume",  label: "resume.pdf",  emoji: "📃", x: "5%", y: "44%", rotate:  3 },
-  { target: "writing", label: "drafts",      emoji: "📁", x: "5%", y: "70%", rotate: -2 },
-] as const;
+/* `appIcon` turns a shortcut into an application alias (uses the real app
+   tile icon instead of a file/document emoji). */
+export type DesktopShortcut = {
+  target: string;
+  label: string;
+  emoji?: string;
+  appIcon?: "tellmesmtg" | "birthdayparty";
+  /* Set this to go straight to a page instead of opening a window. */
+  href?: string;
+  x: string;
+  y: string;
+  rotate: number;
+};
+
+export const desktopShortcuts: readonly DesktopShortcut[] = [
+  { target: "about",      label: "readme.txt",  emoji: "📄",                x: "5%",  y: "18%", rotate: -4 },
+  { target: "resume",     label: "resume.pdf",  emoji: "📃",                x: "5%",  y: "44%", rotate:  3 },
+  { target: "writing",    label: "drafts",      emoji: "📁",                x: "5%",  y: "70%", rotate: -2 },
+  { target: "tellmesmtg", label: "tellmesmtg",  appIcon: "tellmesmtg",      x: "86%", y: "52%", rotate:  4 },
+  { target: "birthdayparty", label: "21st Birthday Party", appIcon: "birthdayparty", href: "/21stbirthdayparty", x: "83%", y: "70%", rotate: -3 },
+];
 
 /* ── Titles that appear in each window's title bar ───────────── */
 export const appTitles = {
@@ -49,6 +65,22 @@ export const appTitles = {
   ventures:   "Ventures.app",
   writing:    "Writing — Notes",
   contact:    "Contact Card",
+  tellmesmtg: "tellmesmtg.app",
+};
+
+/* ── tellmesmtg intro window (explains the anon inbox) ──────── */
+export const tellmesmtg = {
+  heading: "tell me something",
+  eyebrow: "anonymous · honest · one-way",
+  bio: "A private inbox for anything you want to say to me — compliments, questions, confessions, feedback, a joke, a nudge. No sign-in, no reply, no trace. I read every single one.",
+  points: [
+    { emoji: "👻", title: "stay invisible",      body: "Send anonymously or sign your name — your call. I never see IPs, emails, or anything that traces back to you." },
+    { emoji: "📬", title: "lands only with me",  body: "Messages drop into a private inbox nobody else can read. No public wall, no comments, no replies." },
+    { emoji: "✨", title: "NGL, on my own site", body: "Built like NGL, but hosted here on chinwei.my — no third-party apps, no ads, no weird data trails." },
+  ],
+  cta: "open the inbox",
+  ctaHref: "/tellmesmtg",
+  footer: "takes about ten seconds. thank you in advance 🫶",
 };
 
 /* ── Finder / welcome dialog copy ────────────────────────────── */

@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { IconBirthdayParty } from "../components/app-icons";
+import { activityIdeas, dressCode, schedule, venue } from "../content/party";
+import { GUEST_KEY } from "../lib/party-me";
 
 /* ────────────────────────────────────────────────────────────────────────────
    /21stbirthday — invitation page
@@ -9,12 +13,11 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
    → full invitation + RSVP → "you're tuned in" confirmation.
 
    PLACEHOLDERS (owner to fill before publishing):
-   - Password: shared word, hardcoded below. Swap for per-guest codes once
+   - Password: shared word, kept in app/lib/party-access.ts. Swap for per-guest codes once
      the invite list is finalized (schema already supports it: ?code=xxx).
-   - Venue + dress code: TBD. Rendered as "to be revealed" blocks for now.
+   - Exact venue: TBD. The area, dress code and schedule come from
+     app/content/party.ts.
 ──────────────────────────────────────────────────────────────────────────── */
-
-const PASSWORD = "finallylegal"; // TODO(owner): swap for per-guest codes later
 
 type Stage = "sealed" | "opened" | "unlocked" | "submitting" | "rsvped";
 
@@ -22,7 +25,8 @@ export default function BirthdayPage() {
   const reduce = useReducedMotion();
   const [stage, setStage] = useState<Stage>("sealed");
   const [password, setPassword] = useState("");
-  const [pwError, setPwError] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -40,13 +44,25 @@ export default function BirthdayPage() {
     }
   }, []);
 
-  function handleUnlock(e: React.FormEvent) {
+  /* Checked on the server, which also unlocks the party world. */
+  async function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
-    if (password.trim().toLowerCase() === PASSWORD) {
-      setStage("unlocked");
-      setPwError(false);
-    } else {
-      setPwError(true);
+    if (checking) return;
+    setChecking(true);
+    setPwError(null);
+    try {
+      const res = await fetch("/api/party-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      if (res.ok) setStage("unlocked");
+      else if (res.status === 401) setPwError("Not quite — check the message I sent you.");
+      else throw new Error(String(res.status));
+    } catch {
+      setPwError("Couldn't check that just now. Try again?");
+    } finally {
+      setChecking(false);
     }
   }
 
@@ -68,6 +84,13 @@ export default function BirthdayPage() {
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
         throw new Error(j.error || "request failed");
+      }
+      /* Remember who this is, so the party world can point out their character. */
+      const saved = await res.json().catch(() => null);
+      try {
+        if (saved?.guest) localStorage.setItem(GUEST_KEY, JSON.stringify(saved.guest));
+      } catch {
+        /* storage unavailable — they still show up, just without the "you" arrow */
       }
       setStage("rsvped");
     } catch (err) {
@@ -224,7 +247,7 @@ function Letter({
   reduce: boolean;
   password: string;
   setPassword: (v: string) => void;
-  pwError: boolean;
+  pwError: string | null;
   onSubmit: (e: React.FormEvent) => void;
 }) {
   return (
@@ -290,7 +313,7 @@ function Letter({
                 exit={{ opacity: 0 }}
                 className="font-display text-sm text-tl-red"
               >
-                Not quite — check the message I sent you.
+                {pwError}
               </motion.p>
             )}
           </AnimatePresence>
@@ -359,10 +382,31 @@ function Invitation({
 
         {/* Details grid */}
         <dl className="mt-7 grid grid-cols-1 gap-5 border-t-[1.5px] border-dashed border-ink/20 pt-6 sm:grid-cols-3">
-          <Detail label="When" value="Saturday" sub="6 March 2027" />
-          <Detail label="Where" value="To be revealed" sub="(saving the surprise)" muted />
-          <Detail label="Dress code" value="To be revealed" sub="(watch this space)" muted />
+          <Detail label="When" value="Saturday" sub="6 March 2027, 6pm - 10pm" />
+          <Detail label="Where" value={venue} sub="(exact place to be revealed)" />
+          <Detail label="Dress code" value={dressCode} sub="(come comfortable)" />
         </dl>
+
+        <section className="mt-6 border-t-[1.5px] border-dashed border-ink/20 pt-6">
+          <h2 className="font-display text-[11px] uppercase tracking-[0.2em] text-ink/50">Schedule</h2>
+          <ol className="mt-3 space-y-2.5">
+            {schedule.map((item) => (
+              <li key={item.time} className="grid grid-cols-[7.5rem_1fr] gap-3 font-display text-sm">
+                <span className="text-ink/60">{item.time}</span>
+                <span className="font-semibold text-ink">{item.what}</span>
+              </li>
+            ))}
+          </ol>
+          <h3 className="mt-5 font-display text-[11px] uppercase tracking-[0.2em] text-ink/50">Activities we might do</h3>
+          <ul className="mt-3 space-y-3">
+            {activityIdeas.map((a) => (
+              <li key={a.name} className="font-display text-sm">
+                <span className="block font-semibold text-ink">{a.name}</span>
+                <span className="mt-0.5 block text-ink/60">{a.about}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <div className="mt-4 flex justify-end">
           <AddToCalendar tone="subtle" />
@@ -394,7 +438,7 @@ function Invitation({
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="so I can send the venue + dress code"
+              placeholder="so I can send the exact venue"
               className="mt-2 w-full rounded-md border-[2px] border-ink/60 bg-tinted px-4 py-3 font-display text-ink placeholder:text-ink/35 focus:border-accent-deep focus:outline-none"
             />
           </div>
@@ -410,7 +454,7 @@ function Invitation({
             <p className="font-display text-sm text-tl-red">{error}</p>
           ) : (
             <p className="font-display text-xs italic text-ink/50">
-              I&apos;ll send the venue + dress code closer to the date.
+              I&apos;ll send the exact venue closer to the date.
             </p>
           )}
         </form>
@@ -423,20 +467,16 @@ function Detail({
   label,
   value,
   sub,
-  muted = false,
 }: {
   label: string;
   value: string;
   sub?: string;
-  muted?: boolean;
 }) {
   return (
     <div>
       <dt className="font-display text-[11px] uppercase tracking-[0.2em] text-ink/50">{label}</dt>
       <dd
-        className={`mt-1 font-wordmark text-xl font-semibold leading-tight ${
-          muted ? "text-ink/55" : "text-ink"
-        }`}
+        className="mt-1 font-wordmark text-xl font-semibold leading-tight text-ink"
       >
         {value}
       </dd>
@@ -476,9 +516,26 @@ function Confirmation({ name, reduce }: { name: string; reduce: boolean }) {
           See you there, {name.split(" ")[0]}.
         </h2>
         <p className="mt-3 font-display text-[15px] leading-relaxed text-ink/70">
-          You&apos;re tuned in. I&apos;ll send the venue and dress code closer to the date — keep
+          You&apos;re tuned in. I&apos;ll send the exact venue closer to the date — keep
           an eye on your inbox.
         </p>
+        <Link
+          href="/21stbirthdayparty"
+          className="mt-7 flex items-center gap-4 rounded-xl border-[2.5px] border-ink/85 bg-accent-butter px-4 py-4 text-left text-ink no-underline transition hover:-translate-y-0.5 active:translate-y-0"
+          style={{ boxShadow: "0 6px 0 rgba(26,37,64,0.85)" }}
+        >
+          <span className="shrink-0" aria-hidden>
+            <IconBirthdayParty size={60} />
+          </span>
+          <span>
+            <span className="block font-wordmark text-xl font-bold leading-tight">
+              Enter the party →
+            </span>
+            <span className="mt-1 block font-display text-sm leading-snug text-ink/75">
+              Your character is already at the mamak. Go see who else is coming!
+            </span>
+          </span>
+        </Link>
         <div className="mt-6">
           <AddToCalendar tone="primary" />
         </div>
@@ -490,14 +547,12 @@ function Confirmation({ name, reduce }: { name: string; reduce: boolean }) {
 
 /* ────────────────────────── Add to calendar ─────────────────────────────── */
 
-/* Saturday 6 March 2027 — all-day for now since venue + time are still TBD.
-   When you lock a time, update DATE_START/DATE_END and switch to DTSTART with
-   a local time + timezone instead of VALUE=DATE. */
+/* Saturday 6 March 2027, 6pm to 10pm Malaysia time (UTC+8), written in UTC. */
 const EVENT_TITLE = "Chin Wei's 21st Birthday";
 const EVENT_DETAILS =
-  "A fun night incoming! I'll send the venue and dress code closer to the date.";
-const DATE_START = "20270306";
-const DATE_END = "20270307"; // ICS all-day DTEND is exclusive
+  "A fun night incoming! Dinner is potluck, dress code is casual. I'll send the exact venue closer to the date.";
+const DATE_START = "20270306T100000Z";
+const DATE_END = "20270306T140000Z";
 
 function googleCalUrl() {
   const params = new URLSearchParams({
@@ -505,6 +560,7 @@ function googleCalUrl() {
     text: EVENT_TITLE,
     dates: `${DATE_START}/${DATE_END}`,
     details: EVENT_DETAILS,
+    location: venue,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
@@ -517,12 +573,13 @@ function downloadIcs() {
     "PRODID:-//chinwei//21st//EN",
     "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
-    `UID:chinwei-21st-${DATE_START}@chinwei.my`,
+    `UID:chinwei-21st-20270306@chinwei.my`,
     `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${DATE_START}`,
-    `DTEND;VALUE=DATE:${DATE_END}`,
+    `DTSTART:${DATE_START}`,
+    `DTEND:${DATE_END}`,
     `SUMMARY:${EVENT_TITLE}`,
-    `DESCRIPTION:${EVENT_DETAILS}`,
+    `DESCRIPTION:${EVENT_DETAILS.replace(/,/g, "\\,")}`,
+    `LOCATION:${venue}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ].join("\r\n");

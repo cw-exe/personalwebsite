@@ -8,6 +8,7 @@ import {
   contact,
   experience,
   finder,
+  tellmesmtg,
   TINT_VAR,
   ventures,
   writing,
@@ -20,7 +21,8 @@ export type AppId =
   | "experience"
   | "ventures"
   | "writing"
-  | "contact";
+  | "contact"
+  | "tellmesmtg";
 
 export const APP_TITLES: Record<AppId, string> = appTitles;
 
@@ -314,6 +316,65 @@ export function WritingApp() {
   );
 }
 
+/* ── Tell Me Something ──────────────────────────────────────────────────── */
+export function TellMeSmtgApp() {
+  const reduce = useReducedMotion();
+  return (
+    <AppShell>
+      <div className="flex items-start gap-4">
+        <motion.div
+          initial={reduce ? false : { rotate: -8, scale: 0.9, opacity: 0 }}
+          animate={{ rotate: -4, scale: 1, opacity: 1 }}
+          transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 240, damping: 18, delay: 0.1 }}
+          whileHover={reduce ? {} : { rotate: 4, scale: 1.06 }}
+          className="shrink-0 w-16 h-16 rounded-2xl bg-[#C8B3FF] border-[2.5px] border-ink/85 flex items-center justify-center text-3xl shadow-[0_5px_0_-1px_rgba(26,37,64,0.85)]"
+        >
+          💌
+        </motion.div>
+        <div>
+          <p className="font-display text-[11px] font-semibold tracking-[0.22em] text-ink/55 uppercase">
+            {tellmesmtg.eyebrow}
+          </p>
+          <p className="font-display text-2xl md:text-[1.75rem] font-semibold text-ink leading-tight mt-1">
+            {tellmesmtg.heading}
+          </p>
+          <p className="text-muted mt-2 text-[15px] leading-relaxed max-w-xl">
+            {tellmesmtg.bio}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-3 gap-3">
+        {tellmesmtg.points.map((p, i) => (
+          <Card
+            key={p.title}
+            tint={i === 0 ? "#F1EAFF" : i === 1 ? "#EEF4FF" : "#FFF4DE"}
+            rotate={i % 2 === 0 ? -0.8 : 0.8}
+          >
+            <p className="text-2xl leading-none" aria-hidden>{p.emoji}</p>
+            <p className="font-display text-base font-semibold mt-2">{p.title}</p>
+            <p className="text-[13px] text-muted mt-1 leading-snug">{p.body}</p>
+          </Card>
+        ))}
+      </div>
+
+      <div className="flex flex-col items-center gap-3 pt-2">
+        <motion.a
+          href={tellmesmtg.ctaHref}
+          whileHover={reduce ? {} : { y: -3, scale: 1.03 }}
+          whileTap={reduce ? {} : { scale: 0.97 }}
+          transition={{ type: "spring", stiffness: 320, damping: 20 }}
+          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-accent text-white font-wordmark font-bold text-[1.05rem] border-[2.5px] border-ink/85 shadow-[0_5px_0_-1px_rgba(26,37,64,0.85)] no-underline"
+        >
+          <span>{tellmesmtg.cta}</span>
+          <span aria-hidden>→</span>
+        </motion.a>
+        <p className="text-muted text-[12.5px] italic">{tellmesmtg.footer}</p>
+      </div>
+    </AppShell>
+  );
+}
+
 /* ── Contact ────────────────────────────────────────────────────────────── */
 export function ContactApp() {
   const linkTransition = { type: "spring" as const, stiffness: 320, damping: 22 };
@@ -494,6 +555,7 @@ export const APP_COMPONENTS: Record<AppId, React.FC> = {
   ventures:   VenturesApp,
   writing:    WritingApp,
   contact:    ContactApp,
+  tellmesmtg: TellMeSmtgApp,
 };
 
 export const APP_ACCENTS: Record<AppId, string> = {
@@ -503,6 +565,7 @@ export const APP_ACCENTS: Record<AppId, string> = {
   ventures:   "var(--accent-mint)",
   writing:    "var(--accent)",
   contact:    "var(--accent-coral)",
+  tellmesmtg: "#C8B3FF",
 };
 
 /* Per-app window background — a soft tint of the accent for each app.
@@ -514,4 +577,5 @@ export const APP_WINDOW_BG: Record<AppId, string> = {
   ventures:   "#E4F3EB", // pale mint
   writing:    "#F1EDE4", // pale cream
   contact:    "#FDE9E4", // pale coral
+  tellmesmtg: "#F3EBFF", // pale lavender
 };

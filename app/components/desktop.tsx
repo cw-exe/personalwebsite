@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Wallpaper } from "./wallpaper";
 import { HeroPanel } from "./hero-panel";
@@ -18,7 +19,8 @@ import {
   APP_WINDOW_BG,
   type AppId,
 } from "./apps";
-import { desktopShortcuts } from "../content/site";
+import { APP_ICON_MAP } from "./app-icons";
+import { desktopShortcuts, type DesktopShortcut } from "../content/site";
 
 /* URL ↔ app mapping. Finder has no shareable URL (welcome dialog). */
 const PATH_BY_APP: Partial<Record<AppId, string>> = {
@@ -43,6 +45,7 @@ export function Desktop({ initialApp = null }: { initialApp?: AppId | null }) {
   const [openApp, setOpenApp] = useState<AppId | null>(initialApp);
   const [toasts, setToasts] = useState<ToastData[]>([]);
   const sfx = useSfx();
+  const router = useRouter();
 
   const pushToast = (t: Omit<ToastData, "id">) => {
     setToasts((prev) => [...prev, { ...t, id: Date.now() + Math.random() }]);
@@ -77,8 +80,12 @@ export function Desktop({ initialApp = null }: { initialApp?: AppId | null }) {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const handleShortcut = (target: string) => {
+  const handleShortcut = ({ target, href }: DesktopShortcut) => {
     sfx.play("click");
+    if (href) {
+      router.push(href);
+      return;
+    }
     if (target === "resume") {
       pushToast({
         app: "Finder",
@@ -111,8 +118,8 @@ export function Desktop({ initialApp = null }: { initialApp?: AppId | null }) {
           >
             <motion.button
               type="button"
-              onDoubleClick={() => handleShortcut(s.target)}
-              onClick={() => handleShortcut(s.target)}
+              onDoubleClick={() => handleShortcut(s)}
+              onClick={() => handleShortcut(s)}
               initial={reduce ? false : { opacity: 0, y: 8 }}
               animate={
                 reduce
@@ -138,7 +145,18 @@ export function Desktop({ initialApp = null }: { initialApp?: AppId | null }) {
               className="pointer-events-auto flex flex-col items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/60 rounded-lg p-1"
               aria-label={`Open ${s.label}`}
             >
-              <span className="text-3xl md:text-4xl drop-shadow-sm" aria-hidden>{s.emoji}</span>
+              {s.appIcon ? (
+                (() => {
+                  const Icon = APP_ICON_MAP[s.appIcon];
+                  return (
+                    <span className="drop-shadow-sm" aria-hidden>
+                      <Icon size={52} />
+                    </span>
+                  );
+                })()
+              ) : (
+                <span className="text-3xl md:text-4xl drop-shadow-sm" aria-hidden>{s.emoji}</span>
+              )}
               <span className="font-sans text-[11.5px] font-medium text-ink bg-white/70 backdrop-blur-sm rounded px-1.5 py-0.5 border border-ink/15">
                 {s.label}
               </span>

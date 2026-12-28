@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/app/lib/supabase-server";
+import { grantPartyAccess } from "@/app/lib/party-access";
+import { findGuestByEmail } from "@/app/lib/party-guests";
 
 export const runtime = "nodejs";
 
@@ -29,5 +31,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "could not save rsvp" }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true });
+  /* Lets the confirmation page point out "you" in the party world. The RSVP is
+     already saved, so a failure here must not turn into an error. */
+  const guest = await findGuestByEmail(email).catch(() => null);
+  const res = NextResponse.json({ ok: true, guest });
+  try {
+    grantPartyAccess(res); // they just RSVP'd, so skip the party password
+  } catch (err) {
+    console.error("party access not granted", err);
+  }
+  return res;
 }
