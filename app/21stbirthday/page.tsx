@@ -13,7 +13,7 @@ import { GUEST_KEY } from "../lib/party-me";
    → full invitation + RSVP → "you're tuned in" confirmation.
 
    PLACEHOLDERS (owner to fill before publishing):
-   - Password: shared word, kept in app/lib/party-access.ts. Swap for per-guest codes once
+   - Password: shared word, set as PARTY_PASSWORD (see app/lib/party-access.ts). Swap for per-guest codes once
      the invite list is finalized (schema already supports it: ?code=xxx).
    - Exact venue: TBD. The area, dress code and schedule come from
      app/content/party.ts.
