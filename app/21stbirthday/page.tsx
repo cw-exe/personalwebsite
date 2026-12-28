@@ -550,7 +550,7 @@ function Confirmation({ name, reduce }: { name: string; reduce: boolean }) {
 /* Saturday 6 March 2027, 6pm to 10pm Malaysia time (UTC+8), written in UTC. */
 const EVENT_TITLE = "Chin Wei's 21st Birthday";
 const EVENT_DETAILS =
-  "A fun night incoming! Dinner is potluck, dress code is casual. I'll send the exact venue closer to the date.";
+  "A fun night incoming! We'll buka puasa together at 7:30pm. Dinner is potluck, dress code is casual. I'll send the exact venue closer to the date.";
 const DATE_START = "20270306T100000Z";
 const DATE_END = "20270306T140000Z";
 

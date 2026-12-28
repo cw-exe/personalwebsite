@@ -14,7 +14,7 @@ export const dressCode = "Casual";
 
 export const schedule = [
   { time: "6:00 - 7:30pm", what: "Activities (TBD)" },
-  { time: "7:30pm",        what: "Dinner (potluck)" },
+  { time: "7:30pm",        what: "Buka puasa together + potluck dinner" },
   { time: "8:15pm",        what: "To be revealed" },
   { time: "10:00pm",       what: "End, or stay for the after party / stayover" },
 ];
@@ -31,7 +31,7 @@ export const cashier = {
   questions: [
     { id: "venue",    ask: "whats the venue of cw's birthday?", answer: "cheras / kl area, boss. exact place, chin wei hasnt told me yet." },
     { id: "theme",    ask: "whats the theme?",                  answer: "casual je boss. no need to think so hard." },
-    { id: "schedule", ask: "whats the schedule?",               answer: "6 to 7.30 activities, maybe roast and toast, maybe chin wei trivia. 7.30 dinner, potluck ah. 8.15... secret. 10 finish, but can stay for the after party or stayover." },
+    { id: "schedule", ask: "whats the schedule?",               answer: "6 to 7.30 activities, maybe roast and toast, maybe chin wei trivia. 7.30 we buka puasa together, potluck ah. 8.15... secret. 10 finish, but can stay for the after party or stayover." },
     { id: "dress",    ask: "what should i wear?",               answer: "casual can already. come comfortable." },
   ],
   leave: "ok thanks boss, bye",
